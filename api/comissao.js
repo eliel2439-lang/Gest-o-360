@@ -10,6 +10,14 @@ const dia = ms => new Date(Number(ms) - 3 * 36e5).toISOString().slice(0, 10);
 const ok = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
 const maisMes = (iso, n) => { const [y, m, d] = iso.split('-').map(Number), u = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m - 1 + n, Math.min(d, u))).toISOString().slice(0, 10); };
 
+// Em que etapa o cliente esta, para o vendedor acompanhar. Mesma ordem da tela de Projetos.
+const ETAPAS = [['reuniao', 'Reunião'], ['contrato', 'Contrato'], ['formulario', 'Formulário'], ['site1', 'Site 1ª versão', 'site'], ['reformulacao', 'Reformulação', 'site'], ['aprovacao', 'Aprovação', 'site'], ['noar', 'Site no ar', 'site'], ['google', 'Google', 'google'], ['entrega', 'Entrega'], ['pagamento', 'Pagamento']];
+export function andamentoDe(p) {
+  const l = ETAPAS.filter(e => !e[2] || p.service === 'both' || (p.service === 'google' ? 'google' : 'site') === e[2]);
+  const ok1 = k => !!p.steps?.[k]?.done, falta = l.find(e => !ok1(e[0]));
+  return { etapa: falta ? falta[1] : 'Finalizado', feitas: l.filter(e => ok1(e[0])).length, total: l.length, prazo: ok(p.due) ? p.due : '', entregue: ok1('entrega'), pausado: !!p.paused, pago: ok1('pagamento') };
+}
+
 // Cliente pagou: o vendedor recebe no mesmo dia, inteiro. So o Pix parcelado divide.
 export function itemDe(p) {
   const taxa = !norm(p.seller) || norm(p.seller) === 'eliel' ? 0 : Number(p.commissionPct ?? 50) || 0;
@@ -21,7 +29,7 @@ export function itemDe(p) {
   else if (pago) datas = [pago];
   else if (p.payment === 'avista' || p.payment === 'cartao') datas = [p.start];
   else datas = [en?.done && en.at ? dia(en.at) : ok(p.due) ? p.due : p.start];
-  return { id: p.id, seller: p.seller, client: p.client || p.name, phone: p.phone || '', saleDate: p.start, saleValue: Number(p.value), rate: taxa, forma: p.payment || 'entrega', datas, clientePagou: !!pago };
+  return { id: p.id, seller: p.seller, client: p.client || p.name, phone: p.phone || '', saleDate: p.start, saleValue: Number(p.value), rate: taxa, forma: p.payment || 'entrega', datas, clientePagou: !!pago, andamento: andamentoDe(p) };
 }
 
 export default async function handler(req, res) {
