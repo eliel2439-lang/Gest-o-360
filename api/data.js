@@ -3,7 +3,7 @@
 import { banco, PREFIXO, temAcesso } from './_banco.js';
 
 const CHAVE = /^[\w:.-]{1,100}$/;
-const RESERVADA = /^(copia|tentativas):/;
+const RESERVADA = /^(copia|tentativas|comissao):/;
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
