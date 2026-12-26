@@ -71,14 +71,47 @@ const FIN_B64='PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9InB0LUJSIj4KPGhlYWQ+PHNjcmlwd
 const MODULE_META={finance:{title:'Financeiro',sub:'Painel financeiro completo',frame:'frame-finance',b64:()=>FIN_B64},projects:{title:'Projetos & Tempo',sub:'Etapas, prazos e tempo de cada cliente',frame:'frame-projects',b64:()=>PROJ_B64}};
 const LAST_MODULE_KEY='g360:lastModule';
 const isServer=()=>location.protocol==='http:'||location.protocol==='https:';
+// ===== Leitura e gravação no servidor =====
+// base = marca do último valor que veio do servidor; pend = mudança deste aparelho ainda não enviada.
+const FK='g360:finance:',BK='g360:base:',PK='g360:pend:',lido={};
+const lget=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lset=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},ldel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+function marca(t){let a=5381,b=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=(a*33)^c;b=(b*31)^c;a|=0;b|=0}return t.length+'.'+(a>>>0).toString(36)+(b>>>0).toString(36)}
+async function srvGet(key){try{const r=await fetch('/api/data?key='+encodeURIComponent(key),{cache:'no-store'});if(r.status===401){window.G360_PEDIR_SENHA&&window.G360_PEDIR_SENHA();return{ok:false,status:401,value:null}}if(!r.ok)return{ok:false,status:r.status,value:null};const j=await r.json();return{ok:true,value:j?j.value:null}}catch(e){return{ok:false,value:null}}}
+async function srvSet(key,value){try{const r=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,value})});if(r.status===401)window.G360_PEDIR_SENHA&&window.G360_PEDIR_SENHA();return{ok:r.ok,status:r.status}}catch(e){return{ok:false}}}
+const finMsg=(k,m)=>window.G360_SAVE_STATUS('finance',k,m);
+function lista(t){try{const o=JSON.parse(t);return Array.isArray(o)&&o.every(x=>x&&x.id)?o:null}catch(e){return null}}
+const filas={};
+function emFila(key,fn){const p=(filas[key]||Promise.resolve()).then(fn,fn);filas[key]=p.catch(()=>{});return p}
+async function enviar(key,value){const r=await srvSet(key,value);if(r.ok){lset(BK+key,marca(value));ldel(PK+key);if(key==='transacoes')finMsg('ok','Salvo no servidor')}else{lset(PK+key,'1');finMsg('erro','Não salvou no servidor, está só neste aparelho')}return r.ok}
 window.G360_STORE={
- async getFinance(key){let v=null;if(location.protocol!=='file:'){try{const r=await fetch('/api/data?key='+encodeURIComponent(key));if(r.ok){const j=await r.json();if(j&&j.value!=null){v=j.value;localStorage.setItem('g360:finance:'+key,v)}}}catch(e){}}if(v==null){try{v=localStorage.getItem('g360:finance:'+key)}catch(e){}}return v==null?null:{value:v}},
- async setFinance(key,value){try{localStorage.setItem('g360:finance:'+key,value)}catch(e){}if(location.protocol!=='file:'){try{await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,value})})}catch(e){}}return {value}},
- async getKey(key){if(!isServer())return{ok:false,value:null};try{const r=await fetch('/api/data?key='+encodeURIComponent(key),{cache:'no-store'});if(!r.ok)return{ok:false,value:null,status:r.status};const j=await r.json();return{ok:true,value:j?j.value:null}}catch(e){return{ok:false,value:null}}},
- async setKey(key,value){if(!isServer())return{ok:false,offline:true};if(typeof value!=='string')value=JSON.stringify(value);try{const r=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,value})});return{ok:r.ok,status:r.status}}catch(e){return{ok:false}}}
+ async getFinance(key){return emFila(key,async()=>{
+  const loc=lget(FK+key);if(!isServer())return loc==null?null:{value:loc};
+  const g=await srvGet(key);
+  if(!g.ok){lido[key]=false;finMsg('erro',loc==null?'Sem servidor: não lance nada agora, clique em Atualizar':'Sem servidor: salvando só neste aparelho');return loc==null?null:{value:loc}}
+  lido[key]=true;
+  if(g.value==null){if(loc!=null)await enviar(key,loc);return loc==null?null:{value:loc}}
+  const srv=typeof g.value==='string'?g.value:JSON.stringify(g.value),base=lget(BK+key),pend=lget(PK+key);
+  if(loc!=null&&loc!==srv&&(pend||!base)){
+   if(pend&&base===marca(srv)){await enviar(key,loc);return{value:loc}}
+   // Os dois lados mudaram (ou aparelho que ainda não conhecia este servidor): guarda a cópia daqui antes.
+   lset('g360:guardado:'+key,loc);const A=lista(srv),B=lista(loc);
+   if(A&&B){const ids=new Set(A.map(x=>x.id)),so=B.filter(x=>!ids.has(x.id)&&!/^caixa2full_/.test(x.id));
+    if(pend&&base){const m=new Map(A.map(x=>[x.id,x]));B.forEach(x=>m.set(x.id,x));const t=JSON.stringify([...m.values()]);lset(FK+key,t);await enviar(key,t);return{value:t}}
+    if(so.length){const r=await srvSet('outro_aparelho:'+key+':'+Date.now(),loc);finMsg('erro','Este aparelho tinha '+so.length+' lançamento(s) que não estão no servidor. '+(r.ok?'Guardei uma cópia deles':'A cópia ficou neste aparelho'))}}
+  }
+  lset(FK+key,srv);lset(BK+key,marca(srv));ldel(PK+key);return{value:srv}})},
+ async setFinance(key,value){return emFila(key,async()=>{
+  if(typeof value!=='string')value=JSON.stringify(value);const loc=lget(FK+key);
+  if(isServer()&&lido[key]===false&&loc==null){finMsg('erro','Sem servidor: nada foi salvo. Clique em Atualizar');return{value}}
+  const cabe=lset(FK+key,value);if(!isServer())return{value};
+  if(lido[key]!==true){if(loc!==value)lset(PK+key,'1');finMsg('erro',cabe?'Sem servidor: salvo só neste aparelho':'Não consegui salvar');return{value}}
+  if(lget(BK+key)===marca(value)&&!lget(PK+key))return{value};
+  await enviar(key,value);return{value}})},
+ async getKey(key){if(!isServer())return{ok:false,value:null};return srvGet(key)},
+ async setKey(key,value){if(!isServer())return{ok:false,offline:true};if(typeof value!=='string')value=JSON.stringify(value);return srvSet(key,value)}
 };
 let currentModule='finance',pillTimer=null;
-window.G360_SAVE_STATUS=function(mod,kind,msg){const p=document.getElementById('save-pill');p.style.display='';p.className='save-pill '+kind;p.textContent=(mod==='projects'?'Projetos: ':'')+(kind==='ok'?'✓ ':'⚠ ')+msg;clearTimeout(pillTimer);if(kind==='ok')pillTimer=setTimeout(()=>{p.style.display='none'},3500);setTimeout(refreshBadges,300)};
+window.G360_SAVE_STATUS=function(mod,kind,msg){const p=document.getElementById('save-pill');p.style.display='';p.className='save-pill '+kind;p.textContent=(mod==='projects'?'Projetos: ':mod==='finance'?'Financeiro: ':'')+(kind==='ok'?'✓ ':'⚠ ')+msg;clearTimeout(pillTimer);if(kind==='ok')pillTimer=setTimeout(()=>{p.style.display='none'},3500);setTimeout(refreshBadges,300)};
 function decode64(x){const bin=atob(x),arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);return new TextDecoder().decode(arr)}
 function loadFrame(name,force){const m=MODULE_META[name],f=document.getElementById(m.frame);if(!force&&f.dataset.loaded==='1')return;f.dataset.loaded='1';f.srcdoc=decode64(m.b64());f.addEventListener('load',()=>setTimeout(refreshBadges,800),{once:true})}
 function showModule(name){if(!MODULE_META[name])name='finance';currentModule=name;const m=MODULE_META[name];loadFrame(name);document.querySelectorAll('.native-frame').forEach(f=>f.classList.toggle('active',f.id===m.frame));document.querySelectorAll('.side-btn[data-module],.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.module===name));document.getElementById('top-title').textContent=m.title;document.getElementById('top-sub').textContent=m.sub;try{localStorage.setItem(LAST_MODULE_KEY,name)}catch(e){}setTimeout(refreshBadges,500)}
@@ -94,9 +127,10 @@ document.getElementById('module-sync').addEventListener('click',()=>loadFrame(cu
 document.getElementById('mobile-lock').addEventListener('click',()=>document.getElementById('g360-lock-btn').click());
 if(matchMedia('(max-width:760px)').matches)document.getElementById('mobile-lock').style.display='';
 let start='finance';try{start=localStorage.getItem(LAST_MODULE_KEY)||'finance'}catch(e){}
-showModule(start);
-setTimeout(()=>{Object.keys(MODULE_META).forEach(n=>loadFrame(n))},1500);
-setInterval(refreshBadges,30000);
+// Os módulos só abrem depois que o servidor libera a entrada.
+let iniciado=false;
+window.G360_INICIAR=function(){if(iniciado)return;iniciado=true;showModule(start);setTimeout(()=>{Object.keys(MODULE_META).forEach(n=>loadFrame(n))},1500);setInterval(refreshBadges,30000)};
+window.G360_RECARREGAR=function(){Object.keys(MODULE_META).forEach(n=>loadFrame(n,true))};
 </script>
 <script>
 (function(){
@@ -120,36 +154,71 @@ setInterval(refreshBadges,30000);
   var eye = document.getElementById('g360-lock-eye');
   var lockBtn = document.getElementById('g360-lock-btn');
 
+  var naWeb = location.protocol === 'http:' || location.protocol === 'https:';
+  var caiu = false;
+
   function desbloquear(){
     lock.style.display = 'none';
     app.classList.remove('g360-hidden');
+    window.G360_INICIAR();
+    if(caiu){ caiu = false; window.G360_RECARREGAR(); }
   }
-  function bloquear(){
+  function mostrarTrava(msg){
     try{ sessionStorage.removeItem(CHAVE_SESSAO); }catch(e){}
     lock.style.display = 'flex';
     app.classList.add('g360-hidden');
     input.value = '';
-    erro.textContent = '';
+    erro.textContent = msg || '';
     setTimeout(function(){ input.focus(); }, 50);
   }
+  function bloquear(){
+    caiu = true;
+    if(naWeb) fetch('/api/login', {method:'DELETE'}).catch(function(){});
+    mostrarTrava('');
+  }
+  // O servidor recusou (acesso vencido): pede a senha de novo e depois recarrega os dados.
+  window.G360_PEDIR_SENHA = function(){
+    if(caiu) return;
+    caiu = true;
+    mostrarTrava('Digite a senha para continuar.');
+  };
 
-  // Sessão liberada enquanto a aba estiver aberta (sessionStorage some ao fechar a aba/janela).
-  try{
-    if(sessionStorage.getItem(CHAVE_SESSAO) === 'sim') desbloquear();
-  }catch(e){}
+  // Aba já liberada: confirma com o servidor antes de abrir.
+  var liberada = false;
+  try{ liberada = sessionStorage.getItem(CHAVE_SESSAO) === 'sim'; }catch(e){}
+  if(liberada){
+    if(!naWeb) desbloquear();
+    else fetch('/api/login', {cache:'no-store'}).then(function(r){
+      if(r.status === 401) mostrarTrava('Digite a senha para continuar.');
+      else desbloquear();
+    }).catch(desbloquear);
+  }
 
+  function entrou(){
+    try{ sessionStorage.setItem(CHAVE_SESSAO, 'sim'); }catch(e){}
+    erro.textContent = '';
+    desbloquear();
+  }
+  function errou(msg){
+    erro.textContent = msg;
+    input.value = '';
+    input.focus();
+  }
   form.addEventListener('submit', function(ev){
     ev.preventDefault();
-    sha256(input.value).then(function(hash){
-      if(hash === HASH_SENHA){
-        try{ sessionStorage.setItem(CHAVE_SESSAO, 'sim'); }catch(e){}
-        erro.textContent = '';
-        desbloquear();
-      } else {
-        erro.textContent = 'Senha incorreta.';
-        input.value = '';
-        input.focus();
-      }
+    var senha = input.value;
+    sha256(senha).then(function(hash){
+      if(!naWeb) return hash === HASH_SENHA ? entrou() : errou('Senha incorreta.');
+      erro.textContent = 'Entrando…';
+      return fetch('/api/login', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({senha:senha})})
+        .then(function(r){ return r.status; }, function(){ return 0; })
+        .then(function(st){
+          if(st === 200) return entrou();
+          if(st === 401) return errou('Senha incorreta.');
+          if(st === 429) return errou('Muitas tentativas. Espere 15 minutos.');
+          // Servidor fora: deixa ver o que está neste aparelho, com o aviso na tela.
+          return hash === HASH_SENHA ? entrou() : errou('Senha incorreta.');
+        });
     });
   });
 
