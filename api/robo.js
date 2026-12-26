@@ -1,0 +1,110 @@
+// Entrada do grupo Financeiro do WhatsApp. So aceita pedido assinado pelo servidor do Painel de Prospeccao,
+// que ja conferiu o Acesso 1. Cada mensagem vale uma vez so, mesmo se chegar repetida.
+import crypto from 'node:crypto';
+import { banco, PREFIXO, trocaSe } from './_banco.js';
+import { sincronizar } from './comissao.js';
+import { regra, valida, executar, completa, AJUDA } from '../lib/robo.js';
+import { entender } from '../lib/frase-venda.js';
+
+const K = { proj: PREFIXO + 'g360_projetos_v3', tx: PREFIXO + 'transacoes', vend: PREFIXO + 'vendedores', est: PREFIXO + 'robo:estado', trava: PREFIXO + 'robo:trava' };
+const diaSP = ms => new Date(ms - 3 * 36e5).toISOString().slice(0, 10);
+const vazio = () => ({ version: 2, projects: [], logs: [], timer: null, settings: { dailyHours: 6, hourCost: 45 }, events: [], deleted: {} });
+function abre(v) { let o = v; for (let i = 0; i < 2 && typeof o === 'string'; i++) o = JSON.parse(o); return o; }
+
+function assinado(ts, texto, sig) {
+  if (!(Math.abs(Date.now() - Number(ts)) < 5 * 60e3)) return false;
+  let senha = ''; try { senha = decodeURIComponent(new URL(process.env.G360_REDIS_URL).password); } catch (e) {}
+  if (!senha) return false;
+  const chave = crypto.createHmac('sha256', senha).update('g360-grupo-v1').digest();
+  const a = Buffer.from(crypto.createHmac('sha256', chave).update(ts + '.' + texto).digest('hex')), b = Buffer.from(String(sig || ''));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Metodo nao permitido.' });
+  const { ts, pedido, sig } = req.body || {};
+  if (typeof pedido !== 'string' || pedido.length > 300000 || !assinado(ts, pedido, sig)) return res.status(401).json({ error: 'assinatura invalida' });
+  const q = JSON.parse(pedido), agora = Date.now(), quando = Number(q.t) > agora - 40 * 864e5 && Number(q.t) <= agora + 6e4 ? Number(q.t) : agora, hoje = diaSP(quando);
+  let c, dono = '';
+  try {
+    c = await banco();
+    for (let i = 0; i < 40 && !dono; i++) { const d = crypto.randomUUID(); if (await c.set(K.trava, d, { NX: true, EX: 60 })) dono = d; else await new Promise(z => setTimeout(z, 300)); }
+    if (!dono) return res.status(503).json({ error: 'ocupado' });
+    const estado = Object.assign({ feitos: {}, pend: null, hist: [] }, JSON.parse((await c.get(K.est)) || '{}'));
+    const id = String(q.id || '').slice(0, 120), alt = String(q.alt || '').slice(0, 120), texto = String(q.texto || '').trim().slice(0, 1500);
+    if (!id || !texto) return res.status(400).json({ error: 'faltou a mensagem' });
+    const ja = estado.feitos[id] || (alt && estado.feitos[alt]);
+    if (ja && !q.simular) return res.status(200).json({ ok: true, repetida: true, resposta: ja.r, pagar: ja.pagar || [], desfazerPag: ja.des || [] });
+
+    for (let vez = 0; vez < 4; vez++) {
+      const [pTxt, tTxt, vTxt] = [await c.get(K.proj), await c.get(K.tx), await c.get(K.vend)];
+      const db = pTxt ? abre(pTxt) : vazio(), tx = tTxt ? abre(tTxt) : [], vendsFin = vTxt ? abre(vTxt) : [];
+      if (!Array.isArray(db?.projects) || !Array.isArray(tx)) return res.status(500).json({ error: 'dados ilegiveis' });
+      const vends = (Array.isArray(q.vendedores) ? q.vendedores : []).map(String);
+      const est = JSON.parse(JSON.stringify(estado));
+      if (est.pend && agora - est.pend.em > 24 * 36e5) est.pend = null;
+
+      let acoes = null, larga = '';
+      const r = regra(texto, { vends, hoje, venda: t => entender(t, ['Eliel', ...vends]) });
+      if (est.pend) {
+        const x = completa(est.pend, texto, { vends, hoje, proprio: !!r });
+        if (x?.larga) { est.pend = null; est.feitos[id] = { t: agora, r: 'Certo, deixei de lado.' }; if (!q.simular) await c.set(K.est, JSON.stringify(est)); return res.status(200).json({ ok: true, resposta: 'Certo, deixei de lado.' }); }
+        if (x) acoes = [x];
+      }
+      if (!acoes) acoes = r;
+      if (!acoes && Array.isArray(q.acoes)) acoes = q.acoes.slice(0, 8).map(a => valida(a, hoje)).filter(Boolean);
+      if (!acoes && !q.semIA) {
+        const nomes = db.projects.filter(p => p.status !== 'complete').slice(-60).map(p => p.client || p.name), dev = [...new Set(tx.filter(t => t.tipo === 'Entrada' && !t.pago).map(t => t.clienteFornecedor))].slice(0, 60);
+        return res.status(200).json({ ok: true, ia: { hoje, clientes: nomes, devendo: dev, categorias: [...new Set(tx.filter(t => t.tipo === 'Saída').map(t => t.categoriaFinanceira).filter(Boolean))].slice(0, 30), pergunta: est.pend ? est.pend.acao : null } });
+      }
+      if (!acoes || !acoes.length) {
+        const resp = 'Não entendi, então não lancei nada.\n' + AJUDA;
+        if (!q.simular) { est.feitos[id] = { t: agora, r: resp }; await c.set(K.est, JSON.stringify(est)); }
+        return res.status(200).json({ ok: true, resposta: resp });
+      }
+      if (est.pend && !['pergunta', 'ajuda'].includes(acoes[0].tipo)) { const p = est.pend.acao; if (acoes[0].tipo !== p.tipo || (p.cliente && acoes[0].cliente !== p.cliente)) larga = `Deixei de lado o que faltava responder${p.cliente ? ' de ' + p.cliente : ''}.`; est.pend = null; }
+
+      const o = executar(acoes, { db, tx, vendsFin, vends, comissoes: Array.isArray(q.comissoes) ? q.comissoes : [], estado: est, hoje, agora, id });
+      if (o.pend) est.pend = o.pend;
+      const resposta = [...o.linhas, larga].filter(Boolean).join('\n\n').slice(0, 3500);
+      if (q.simular) return res.status(200).json({ ok: true, simulado: true, acoes, resposta });
+      const temUndo = o.undo.tx.length || o.undo.proj.length || o.undo.logs.length || o.undo.pag.length;
+      if (temUndo && !o.cancelou) est.hist = [...(est.hist || []), { ...o.undo, em: agora }].slice(-15);
+      est.feitos[id] = { t: agora, r: resposta, pagar: o.pagar.length ? o.pagar : undefined, des: o.desfazerPag.length ? o.desfazerPag : undefined };
+      if (alt) est.feitos[alt] = est.feitos[id];
+      const ks = Object.keys(est.feitos); if (ks.length > 500) ks.sort((x, y) => est.feitos[x].t - est.feitos[y].t).slice(0, ks.length - 500).forEach(k => delete est.feitos[k]);
+
+      // Copia do dia antes da primeira mudanca, por 60 dias.
+      const hj = diaSP(agora);
+      if (o.mudouTx) {
+        if (tTxt) await c.set(PREFIXO + 'copia:transacoes:' + hj, tTxt, { NX: true, EX: 60 * 86400 });
+        if (!(await trocaSe(c, K.tx, tTxt, JSON.stringify(tx)))) continue;
+      }
+      if (o.mudouDb) {
+        if (pTxt) await c.set(PREFIXO + 'copia:projetos:' + hj, pTxt, { NX: true, EX: 60 * 86400 });
+        db.salvo = agora + '-grupo';
+        if (!(await trocaSe(c, K.proj, pTxt, JSON.stringify(db)))) {
+          // Alguem salvou Projetos no mesmo instante: refaz tudo a partir do que esta la agora.
+          if (o.mudouTx && !(await trocaSe(c, K.tx, JSON.stringify(tx), tTxt))) throw new Error('conflito');
+          continue;
+        }
+      }
+      if (o.mudouVend) await c.set(K.vend, JSON.stringify(vendsFin));
+      await c.set(K.est, JSON.stringify(est));
+      let avisos = '';
+      if (o.mudouDb) {
+        let s = null; for (let i = 0; i < 4; i++) { s = await sincronizar(); if (!s.corpo.ocupado) break; await new Promise(z => setTimeout(z, 700)); }
+        if (!s?.corpo?.ok) avisos = '\nO painel dos vendedores não respondeu agora; ele atualiza sozinho quando você abrir Projetos.';
+        else for (const [pid] of o.undo.proj) { const e = s.corpo.estado?.[pid]; if (e && (e.erro || e.aviso)) avisos += '\n' + (e.erro || e.aviso); }
+      }
+      return res.status(200).json({ ok: true, resposta: resposta + avisos, pagar: o.pagar, desfazerPag: o.desfazerPag });
+    }
+    return res.status(503).json({ error: 'ocupado' });
+  } catch (e) {
+    console.error('robo', e.message);
+    return res.status(500).json({ error: 'Nao consegui lancar agora.' });
+  } finally {
+    try { if (c && dono && (await c.get(K.trava)) === dono) await c.del(K.trava); } catch (e) {}
+  }
+}

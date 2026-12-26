@@ -1,9 +1,9 @@
 // Le e grava os dados do Gestao 360. Exige o acesso dado por /api/login.
 // Os modulos enviam 'value' ja como texto JSON: grava-se como veio, sem serializar de novo.
-import { banco, PREFIXO, temAcesso } from './_banco.js';
+import { banco, PREFIXO, temAcesso, marca, trocaSe } from './_banco.js';
 
 const CHAVE = /^[\w:.-]{1,100}$/;
-const RESERVADA = /^(copia|tentativas|comissao):/;
+const RESERVADA = /^(copia|tentativas|comissao|robo):/;
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -16,7 +16,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ value: await c.get(PREFIXO + key) });
     }
     if (req.method === 'POST') {
-      const { key, value } = req.body || {};
+      const { key, value, base } = req.body || {};
       if (typeof key !== 'string' || !CHAVE.test(key) || RESERVADA.test(key)) return res.status(400).json({ error: 'Campo key invalido.' });
       const texto = typeof value === 'string' ? value : JSON.stringify(value === undefined ? null : value);
       const c = await banco();
@@ -24,7 +24,17 @@ export default async function handler(req, res) {
         // Guarda como estava antes da primeira mudanca de cada dia, por 60 dias.
         const dia = new Date(Date.now() - 3 * 36e5).toISOString().slice(0, 10);
         const antes = await c.get(PREFIXO + key);
+        // Quem grava diz qual versao estava vendo. Se o grupo Financeiro (ou outro aparelho) lancou depois, devolve a atual para juntar.
+        if (base && antes != null && antes !== texto && marca(antes) !== base) return res.status(409).json({ error: 'mudou', value: antes });
         if (antes != null && antes !== texto) await c.set(PREFIXO + 'copia:' + key + ':' + dia, antes, { NX: true, EX: 60 * 86400 });
+        if (base && antes != null) {
+          if (!(await trocaSe(c, PREFIXO + key, antes, texto))) return res.status(409).json({ error: 'mudou', value: await c.get(PREFIXO + key) });
+          return res.status(200).json({ ok: true });
+        }
+        if (antes != null) {
+          // Tela aberta antes desta versao: nao deixa apagar sem querer o que o grupo lancou.
+          try { const novo = JSON.parse(texto), tem = new Set(novo.map(x => x.id)), falta = JSON.parse(antes).filter(x => x.origemRobo && !tem.has(x.id)); if (falta.length) { await c.set(PREFIXO + key, JSON.stringify([...novo, ...falta])); return res.status(200).json({ ok: true }); } } catch (e) {}
+        }
       }
       await c.set(PREFIXO + key, texto);
       return res.status(200).json({ ok: true });

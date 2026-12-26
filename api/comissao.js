@@ -11,7 +11,7 @@ const ok = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
 const maisMes = (iso, n) => { const [y, m, d] = iso.split('-').map(Number), u = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m - 1 + n, Math.min(d, u))).toISOString().slice(0, 10); };
 
 // Em que etapa o cliente esta, para o vendedor acompanhar. Mesma ordem da tela de Projetos.
-const ETAPAS = [['reuniao', 'Reunião'], ['contrato', 'Contrato'], ['formulario', 'Formulário'], ['site1', 'Site 1ª versão', 'site'], ['reformulacao', 'Reformulação', 'site'], ['aprovacao', 'Aprovação', 'site'], ['noar', 'Site no ar', 'site'], ['google', 'Google', 'google'], ['entrega', 'Entrega'], ['pagamento', 'Pagamento']];
+export const ETAPAS = [['reuniao', 'Reunião'], ['contrato', 'Contrato'], ['formulario', 'Formulário'], ['site1', 'Site 1ª versão', 'site'], ['reformulacao', 'Reformulação', 'site'], ['aprovacao', 'Aprovação', 'site'], ['noar', 'Site no ar', 'site'], ['google', 'Google', 'google'], ['entrega', 'Entrega'], ['pagamento', 'Pagamento']];
 export function andamentoDe(p) {
   const l = ETAPAS.filter(e => !e[2] || p.service === 'both' || (p.service === 'google' ? 'google' : 'site') === e[2]);
   const ok1 = k => !!p.steps?.[k]?.done, falta = l.find(e => !ok1(e[0]));
@@ -36,11 +36,17 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!temAcesso(req)) return res.status(401).json({ error: 'Entre com a senha.' });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Metodo nao permitido.' });
+  const r = await sincronizar();
+  return res.status(r.http || 200).json(r.corpo);
+}
+
+// Tambem usado pelo grupo Financeiro (api/robo.js).
+export async function sincronizar() {
   let c, dono = '';
   try {
     c = await banco();
     dono = crypto.randomUUID();
-    if (!(await c.set(TRAVA, dono, { NX: true, EX: 40 }))) return res.status(200).json({ ok: false, ocupado: true });
+    if (!(await c.set(TRAVA, dono, { NX: true, EX: 40 }))) return { corpo: { ok: false, ocupado: true } };
     const db = JSON.parse((await c.get(PROJETOS)) || 'null');
     const feito = JSON.parse((await c.get(FEITO)) || '{}');
     const itens = [], marcas = {};
@@ -64,10 +70,10 @@ export default async function handler(req, res) {
       await c.set(FEITO, JSON.stringify(feito));
     }
     const vivos = new Set((db?.projects || []).map(p => p.id));
-    return res.status(200).json({ ok: true, enviados: itens.length, estado: Object.fromEntries(Object.entries(feito).filter(([id]) => vivos.has(id)).map(([id, x]) => [id, x.r])) });
+    return { corpo: { ok: true, enviados: itens.length, estado: Object.fromEntries(Object.entries(feito).filter(([id]) => vivos.has(id)).map(([id, x]) => [id, x.r])) } };
   } catch (e) {
     console.error('comissao', e.message);
-    return res.status(502).json({ error: 'Nao consegui falar com o painel agora.' });
+    return { http: 502, corpo: { error: 'Nao consegui falar com o painel agora.' } };
   } finally {
     try { if (c && dono && (await c.get(TRAVA)) === dono) await c.del(TRAVA); } catch (e) {}
   }

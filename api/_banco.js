@@ -45,3 +45,9 @@ export function temAcesso(req) {
   const m = String(req.headers.cookie || '').match(new RegExp('(?:^|;\\s*)' + COOKIE + '=(\\d+)\\.([0-9a-f]{64})'));
   return !!m && Number(m[1]) > Date.now() && igual(m[2], assinar(m[1]));
 }
+
+// Mesma conta da tela (index.html), para saber se quem grava viu a versao atual.
+export function marca(t) { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; a |= 0; b |= 0; } return t.length + '.' + (a >>> 0).toString(36) + (b >>> 0).toString(36); }
+// Grava so se o valor ainda for o que foi lido (antes = null: so se nao existir).
+const LUA = "local v=redis.call('GET',KEYS[1]) if (v==false and ARGV[1]=='0') or (v~=false and ARGV[1]=='1' and v==ARGV[2]) then redis.call('SET',KEYS[1],ARGV[3]) return 1 end return 0";
+export const trocaSe = async (c, chave, antes, novo) => (await c.eval(LUA, { keys: [chave], arguments: [antes == null ? '0' : '1', antes ?? '', novo] })) === 1;

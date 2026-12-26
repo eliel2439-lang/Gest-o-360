@@ -77,12 +77,18 @@ const FK='g360:finance:',BK='g360:base:',PK='g360:pend:',lido={};
 const lget=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lset=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},ldel=k=>{try{localStorage.removeItem(k)}catch(e){}};
 function marca(t){let a=5381,b=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=(a*33)^c;b=(b*31)^c;a|=0;b|=0}return t.length+'.'+(a>>>0).toString(36)+(b>>>0).toString(36)}
 async function srvGet(key){try{const r=await fetch('/api/data?key='+encodeURIComponent(key),{cache:'no-store'});if(r.status===401){window.G360_PEDIR_SENHA&&window.G360_PEDIR_SENHA();return{ok:false,status:401,value:null}}if(!r.ok)return{ok:false,status:r.status,value:null};const j=await r.json();return{ok:true,value:j?j.value:null}}catch(e){return{ok:false,value:null}}}
-async function srvSet(key,value){try{const r=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,value})});if(r.status===401)window.G360_PEDIR_SENHA&&window.G360_PEDIR_SENHA();return{ok:r.ok,status:r.status}}catch(e){return{ok:false}}}
+async function srvSet(key,value,base){try{const r=await fetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(base?{key,value,base}:{key,value})});if(r.status===401)window.G360_PEDIR_SENHA&&window.G360_PEDIR_SENHA();return{ok:r.ok,status:r.status,atual:r.status===409?(await r.json().catch(()=>({}))).value:null}}catch(e){return{ok:false}}}
 const finMsg=(k,m)=>window.G360_SAVE_STATUS('finance',k,m);
 function lista(t){try{const o=JSON.parse(t);return Array.isArray(o)&&o.every(x=>x&&x.id)?o:null}catch(e){return null}}
 const filas={};
 function emFila(key,fn){const p=(filas[key]||Promise.resolve()).then(fn,fn);filas[key]=p.catch(()=>{});return p}
-async function enviar(key,value){const r=await srvSet(key,value);if(r.ok){lset(BK+key,marca(value));ldel(PK+key);if(key==='transacoes')finMsg('ok','Salvo no servidor')}else{lset(PK+key,'1');finMsg('erro','Não salvou no servidor, está só neste aparelho')}return r.ok}
+// Lançamentos: o grupo do WhatsApp também grava aqui. Guarda como estava para juntar as duas mudanças sem perder nenhuma.
+let baseTx=null;const temBase=()=>baseTx!=null&&lget(BK+'transacoes')===marca(baseTx);
+function juntarTx(b,l,s){const m=x=>new Map((lista(x)||[]).map(t=>[t.id,t])),B=m(b),L=m(l),S=m(s),j=JSON.stringify,o=[];for(const[id,t]of S){const lo=L.get(id),ba=B.get(id);if(!lo){if(ba&&j(ba)===j(t))continue;o.push(t)}else o.push(ba&&j(lo)===j(ba)?t:lo)}for(const[id,t]of L)if(!S.has(id)&&!(B.has(id)&&j(B.get(id))===j(t)))o.push(t);return JSON.stringify(o)}
+function mostraTx(t){try{const w=document.getElementById('frame-finance').contentWindow;w.__novoTx=t;w.eval('tx=migrarPago(JSON.parse(window.__novoTx));render()')}catch(e){}}
+async function enviar(key,value){const eTx=key==='transacoes';let r=await srvSet(key,value,eTx&&temBase()?marca(baseTx):'');
+ for(let i=0;eTx&&i<4&&r.status===409&&typeof r.atual==='string'&&lista(r.atual);i++){const j=juntarTx(baseTx,value,r.atual);baseTx=r.atual;lset(BK+key,marca(r.atual));value=j;lset(FK+key,j);r=await srvSet(key,j,marca(baseTx));if(r.ok)mostraTx(j)}
+ if(eTx&&r.ok)baseTx=value;if(r.ok){lset(BK+key,marca(value));ldel(PK+key);if(key==='transacoes')finMsg('ok','Salvo no servidor')}else{lset(PK+key,'1');finMsg('erro','Não salvou no servidor, está só neste aparelho')}return r.ok}
 window.G360_STORE={
  async getFinance(key){return emFila(key,async()=>{
   const loc=lget(FK+key);if(!isServer())return loc==null?null:{value:loc};
@@ -99,7 +105,7 @@ window.G360_STORE={
     if(pend&&base){const m=new Map(A.map(x=>[x.id,x]));B.forEach(x=>m.set(x.id,x));const t=JSON.stringify([...m.values()]);lset(FK+key,t);await enviar(key,t);return{value:t}}
     if(so.length){const r=await srvSet('outro_aparelho:'+key+':'+Date.now(),loc);finMsg('erro','Este aparelho tinha '+so.length+' lançamento(s) que não estão no servidor. '+(r.ok?'Guardei uma cópia deles':'A cópia ficou neste aparelho'))}}
   }
-  lset(FK+key,srv);lset(BK+key,marca(srv));ldel(PK+key);return{value:srv}})},
+  lset(FK+key,srv);lset(BK+key,marca(srv));ldel(PK+key);if(key==='transacoes')baseTx=srv;return{value:srv}})},
  async setFinance(key,value){return emFila(key,async()=>{
   if(typeof value!=='string')value=JSON.stringify(value);const loc=lget(FK+key);
   if(isServer()&&lido[key]===false&&loc==null){finMsg('erro','Sem servidor: nada foi salvo. Clique em Atualizar');return{value}}
@@ -107,6 +113,9 @@ window.G360_STORE={
   if(lido[key]!==true){if(loc!==value)lset(PK+key,'1');finMsg('erro',cabe?'Sem servidor: salvo só neste aparelho':'Não consegui salvar');return{value}}
   if(lget(BK+key)===marca(value)&&!lget(PK+key))return{value};
   await enviar(key,value);return{value}})},
+ // De tempos em tempos busca o que o grupo Financeiro lançou, sem atrapalhar quem está digitando.
+ async novidades(){if(!isServer()||document.hidden||lido.transacoes!==true||lget(PK+'transacoes'))return;try{const d=document.getElementById('frame-finance').contentDocument;const m=d.getElementById('modal-overlay');if((m&&m.offsetParent!==null&&getComputedStyle(m).display!=='none')||/^(INPUT|TEXTAREA|SELECT)$/.test(d.activeElement?.tagName||''))return}catch(e){return}
+  return emFila('transacoes',async()=>{const g=await srvGet('transacoes');if(!g.ok||typeof g.value!=='string'||!lista(g.value)||lget(BK+'transacoes')===marca(g.value)||!temBase())return;if(lget(FK+'transacoes')!==baseTx)return;lset(FK+'transacoes',g.value);lset(BK+'transacoes',marca(g.value));baseTx=g.value;mostraTx(g.value)})},
  async getKey(key){if(!isServer())return{ok:false,value:null};return srvGet(key)},
  async comissao(){if(!isServer())return null;try{const r=await fetch('/api/comissao',{method:'POST'});return r.ok?await r.json():{ok:false}}catch(e){return{ok:false}}},
  async setKey(key,value){if(!isServer())return{ok:false,offline:true};if(typeof value!=='string')value=JSON.stringify(value);return srvSet(key,value)}
@@ -130,7 +139,7 @@ if(matchMedia('(max-width:760px)').matches)document.getElementById('mobile-lock'
 let start='finance';try{start=localStorage.getItem(LAST_MODULE_KEY)||'finance'}catch(e){}
 // Os módulos só abrem depois que o servidor libera a entrada.
 let iniciado=false;
-window.G360_INICIAR=function(){if(iniciado)return;iniciado=true;showModule(start);setTimeout(()=>{Object.keys(MODULE_META).forEach(n=>loadFrame(n))},1500);setInterval(refreshBadges,30000)};
+window.G360_INICIAR=function(){if(iniciado)return;iniciado=true;showModule(start);setTimeout(()=>{Object.keys(MODULE_META).forEach(n=>loadFrame(n))},1500);setInterval(refreshBadges,30000);setInterval(()=>window.G360_STORE.novidades(),45000);document.addEventListener('visibilitychange',()=>window.G360_STORE.novidades())};
 window.G360_RECARREGAR=function(){Object.keys(MODULE_META).forEach(n=>loadFrame(n,true))};
 </script>
 <script>
