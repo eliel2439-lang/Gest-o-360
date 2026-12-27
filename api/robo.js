@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import { banco, PREFIXO, trocaSe } from './_banco.js';
 import { sincronizar } from './comissao.js';
 import { regra, firmeza, valida, executar, completa, AJUDA } from '../lib/robo.js';
+import { relatorio } from '../lib/relatorio.js';
 import { entender } from '../lib/frase-venda.js';
 
 const K = { proj: PREFIXO + 'g360_projetos_v3', tx: PREFIXO + 'transacoes', vend: PREFIXO + 'vendedores', est: PREFIXO + 'robo:estado', trava: PREFIXO + 'robo:trava' };
@@ -29,6 +30,12 @@ export default async function handler(req, res) {
   let c, dono = '';
   try {
     c = await banco();
+    // PDF diario: so leitura, sem trava.
+    if (q.relatorio) {
+      const [p, t] = [await c.get(K.proj), await c.get(K.tx)], db = p ? abre(p) : vazio(), tx = t ? abre(t) : [];
+      if (!Array.isArray(db?.projects) || !Array.isArray(tx)) return res.status(500).json({ error: 'dados ilegiveis' });
+      return res.status(200).json({ ok: true, r: relatorio({ db, tx, comissoes: Array.isArray(q.comissoes) ? q.comissoes : [], hoje: diaSP(agora), tipo: q.relatorio === 'noite' ? 'noite' : 'manha' }) });
+    }
     for (let i = 0; i < 40 && !dono; i++) { const d = crypto.randomUUID(); if (await c.set(K.trava, d, { NX: true, EX: 60 })) dono = d; else await new Promise(z => setTimeout(z, 300)); }
     if (!dono) return res.status(503).json({ error: 'ocupado' });
     const estado = Object.assign({ feitos: {}, pend: null, hist: [] }, JSON.parse((await c.get(K.est)) || '{}'));
@@ -71,7 +78,7 @@ export default async function handler(req, res) {
       const o = executar(acoes, { db, tx, vendsFin, vends, comissoes: Array.isArray(q.comissoes) ? q.comissoes : [], estado: est, hoje, agora, id });
       if (o.pend) est.pend = o.pend;
       const resposta = [...o.linhas, larga].filter(Boolean).join('\n\n').slice(0, 3500);
-      if (q.simular) return res.status(200).json({ ok: true, simulado: true, acoes, resposta });
+      if (q.simular) return res.status(200).json({ ok: true, simulado: true, acoes, pdf: o.pdf, resposta });
       const temUndo = o.undo.tx.length || o.undo.proj.length || o.undo.logs.length || o.undo.pag.length;
       if (temUndo && !o.cancelou) est.hist = [...(est.hist || []), { ...o.undo, em: agora }].slice(-15);
       est.feitos[id] = { t: agora, r: resposta, pagar: o.pagar.length ? o.pagar : undefined, des: o.desfazerPag.length ? o.desfazerPag : undefined };
@@ -101,7 +108,7 @@ export default async function handler(req, res) {
         if (!s?.corpo?.ok) avisos = '\nO painel dos vendedores não respondeu agora; ele atualiza sozinho quando você abrir Projetos.';
         else for (const [pid] of o.undo.proj) { const e = s.corpo.estado?.[pid]; if (e && (e.erro || e.aviso)) avisos += '\n' + (e.erro || e.aviso); }
       }
-      return res.status(200).json({ ok: true, resposta: resposta + avisos, pagar: o.pagar, desfazerPag: o.desfazerPag });
+      return res.status(200).json({ ok: true, resposta: resposta + avisos, pdf: o.pdf, pagar: o.pagar, desfazerPag: o.desfazerPag });
     }
     return res.status(503).json({ error: 'ocupado' });
   } catch (e) {
