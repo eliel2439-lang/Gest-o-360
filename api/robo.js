@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { banco, PREFIXO, trocaSe } from './_banco.js';
 import { sincronizar } from './comissao.js';
-import { regra, valida, executar, completa, AJUDA } from '../lib/robo.js';
+import { regra, firmeza, valida, executar, completa, AJUDA } from '../lib/robo.js';
 import { entender } from '../lib/frase-venda.js';
 
 const K = { proj: PREFIXO + 'g360_projetos_v3', tx: PREFIXO + 'transacoes', vend: PREFIXO + 'vendedores', est: PREFIXO + 'robo:estado', trava: PREFIXO + 'robo:trava' };
@@ -52,8 +52,11 @@ export default async function handler(req, res) {
         if (x?.larga) { est.pend = null; est.feitos[id] = { t: agora, r: 'Certo, deixei de lado.' }; if (!q.simular) await c.set(K.est, JSON.stringify(est)); return res.status(200).json({ ok: true, resposta: 'Certo, deixei de lado.' }); }
         if (x) acoes = [x];
       }
-      if (!acoes) acoes = r;
+      // Regra sem firmeza: a inteligencia artificial le de novo. Se ela nao responder, vale a regra, menos quando o nome saiu errado.
+      const f = !acoes && r ? firmeza(r, texto, { db, tx, vends: ['Eliel', ...vends] }) : '';
+      if (!acoes && !f) acoes = r;
       if (!acoes && Array.isArray(q.acoes)) acoes = q.acoes.slice(0, 8).map(a => valida(a, hoje)).filter(Boolean);
+      if (!acoes?.length && q.semIA && f === 'duvida') acoes = r;
       if (!acoes && !q.semIA) {
         const nomes = db.projects.filter(p => p.status !== 'complete').slice(-60).map(p => p.client || p.name), dev = [...new Set(tx.filter(t => t.tipo === 'Entrada' && !t.pago).map(t => t.clienteFornecedor))].slice(0, 60);
         return res.status(200).json({ ok: true, ia: { hoje, clientes: nomes, devendo: dev, categorias: [...new Set(tx.filter(t => t.tipo === 'Saída').map(t => t.categoriaFinanceira).filter(Boolean))].slice(0, 30), pergunta: est.pend ? est.pend.acao : null } });
