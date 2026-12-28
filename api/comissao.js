@@ -11,9 +11,12 @@ const ok = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
 const maisMes = (iso, n) => { const [y, m, d] = iso.split('-').map(Number), u = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate(); return new Date(Date.UTC(y, m - 1 + n, Math.min(d, u))).toISOString().slice(0, 10); };
 
 // Em que etapa o cliente esta, para o vendedor acompanhar. Mesma ordem da tela de Projetos.
-export const ETAPAS = [['reuniao', 'Reunião'], ['contrato', 'Contrato'], ['formulario', 'Formulário'], ['site1', 'Site 1ª versão', 'site'], ['reformulacao', 'Reformulação', 'site'], ['aprovacao', 'Aprovação', 'site'], ['noar', 'Site no ar', 'site'], ['google', 'Google', 'google'], ['entrega', 'Entrega'], ['pagamento', 'Pagamento']];
+export const ETAPAS = [['reuniao', 'Reunião'], ['contrato', 'Contrato'], ['formulario', 'Formulário'], ['site1', 'Site 1ª versão', 'site'], ['reformulacao', 'Reformulação', 'site'], ['aprovacao', 'Aprovação', 'site'], ['noar', 'Site no ar', 'site'], ['google', 'Google', 'google'], ['instagram', 'Instagram', 'instagram'], ['entrega', 'Entrega'], ['pagamento', 'Pagamento']];
+// O que cada combinacao inclui. Cliente pode fechar so um, dois ou os tres.
+export const SERVICOS = {site:['site'],google:['google'],both:['site','google'],instagram:['instagram'],site_ig:['site','instagram'],google_ig:['google','instagram'],todos:['site','google','instagram']};
+export const etapasDoServico = p => ETAPAS.filter(e => !e[2] || (SERVICOS[p.service] || ['site']).includes(e[2]));
 export function andamentoDe(p) {
-  const l = ETAPAS.filter(e => !e[2] || p.service === 'both' || (p.service === 'google' ? 'google' : 'site') === e[2]);
+  const l = etapasDoServico(p);
   const ok1 = k => !!p.steps?.[k]?.done, falta = l.find(e => !ok1(e[0]));
   return { etapa: falta ? falta[1] : 'Finalizado', feitas: l.filter(e => ok1(e[0])).length, total: l.length, prazo: ok(p.due) ? p.due : '', entregue: ok1('entrega'), pausado: !!p.paused, pago: ok1('pagamento') };
 }
