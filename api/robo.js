@@ -53,15 +53,15 @@ export default async function handler(req, res) {
 
     // Metas do mes: ver, mudar ou pedir o relatorio. Fica numa chave so dela, sem mexer em lancamento nenhum.
     const mt = lerMeta(texto, hoje);
-    if (mt) {
+    if (mt && !mt.nada) {
       let salvo = {}, tela = {}, resp = ''; try { salvo = JSON.parse((await c.get(K.plano)) || '{}'); } catch (e) {} try { tela = abre(await c.get(K.metas)) || {}; } catch (e) {}
       if (mt.erro) resp = 'Não entendi o valor da meta. Exemplo: meta de fevereiro 20 mil';
       else if (!mt.pdf) {
         if (!mt.ver) { const a = salvo[mt.m] || {}; if (mt.meta) { a.meta = mt.meta; delete a.qtd; } if (Object.keys(mt.qtd).length) a.qtd = { ...(planoDo(mt.m, salvo, tela)?.qtd || {}), ...(a.qtd || {}), ...mt.qtd }; salvo[mt.m] = a; }
         resp = fraseMeta(planoDo(mt.m, salvo, tela), mt.m);
       }
-      if (!q.simular) { if (!mt.pdf && !mt.ver && !mt.erro) await c.set(K.plano, JSON.stringify(salvo)); estado.feitos[id] = { t: agora, r: resp, pdf: mt.pdf ? 'metas' : undefined }; if (alt) estado.feitos[alt] = estado.feitos[id]; await c.set(K.est, JSON.stringify(estado)); }
-      return res.status(200).json({ ok: true, resposta: resp, pdf: mt.pdf ? 'metas' : undefined });
+      if (!q.simular) { if (!mt.pdf && !mt.ver && !mt.erro) await c.set(K.plano, JSON.stringify(salvo)); estado.feitos[id] = { t: agora, r: resp, pdf: mt.pdf }; if (alt) estado.feitos[alt] = estado.feitos[id]; await c.set(K.est, JSON.stringify(estado)); }
+      return res.status(200).json({ ok: true, resposta: resp, pdf: mt.pdf });
     }
 
     for (let vez = 0; vez < 4; vez++) {
