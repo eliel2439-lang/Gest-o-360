@@ -47,6 +47,8 @@ export default async function handler(req, res) {
     const id = String(q.id || '').slice(0, 120), alt = String(q.alt || '').slice(0, 120), texto = String(q.texto || '').trim().slice(0, 1500);
     if (!id || !texto) return res.status(400).json({ error: 'faltou a mensagem' });
     const ja = estado.feitos[id] || (alt && estado.feitos[alt]);
+    // Pedido de PDF: cada WhatsApp aberto com o robo recebe o seu. Assim um robo antigo, que le primeiro e nao consegue anexar, nao segura o que consegue.
+    if (ja && ja.pdf && !q.simular && Date.now() - ja.t < 3600e3) return res.status(200).json({ ok: true, resposta: '', pdf: ja.pdf });
     if (ja && !q.simular) return res.status(200).json({ ok: true, repetida: true, resposta: ja.r, pagar: ja.pagar || [], desfazerPag: ja.des || [] });
 
     // Metas do mes: ver, mudar ou pedir o relatorio. Fica numa chave so dela, sem mexer em lancamento nenhum.
@@ -58,7 +60,7 @@ export default async function handler(req, res) {
         if (!mt.ver) { const a = salvo[mt.m] || {}; if (mt.meta) { a.meta = mt.meta; delete a.qtd; } if (Object.keys(mt.qtd).length) a.qtd = { ...(planoDo(mt.m, salvo, tela)?.qtd || {}), ...(a.qtd || {}), ...mt.qtd }; salvo[mt.m] = a; }
         resp = fraseMeta(planoDo(mt.m, salvo, tela), mt.m);
       }
-      if (!q.simular) { if (!mt.pdf && !mt.ver && !mt.erro) await c.set(K.plano, JSON.stringify(salvo)); estado.feitos[id] = { t: agora, r: resp }; if (alt) estado.feitos[alt] = estado.feitos[id]; await c.set(K.est, JSON.stringify(estado)); }
+      if (!q.simular) { if (!mt.pdf && !mt.ver && !mt.erro) await c.set(K.plano, JSON.stringify(salvo)); estado.feitos[id] = { t: agora, r: resp, pdf: mt.pdf ? 'metas' : undefined }; if (alt) estado.feitos[alt] = estado.feitos[id]; await c.set(K.est, JSON.stringify(estado)); }
       return res.status(200).json({ ok: true, resposta: resp, pdf: mt.pdf ? 'metas' : undefined });
     }
 
@@ -99,7 +101,7 @@ export default async function handler(req, res) {
       if (q.simular) return res.status(200).json({ ok: true, simulado: true, acoes, pdf: o.pdf, resposta });
       const temUndo = o.undo.tx.length || o.undo.proj.length || o.undo.logs.length || o.undo.pag.length;
       if (temUndo && !o.cancelou) est.hist = [...(est.hist || []), { ...o.undo, em: agora }].slice(-15);
-      est.feitos[id] = { t: agora, r: resposta, pagar: o.pagar.length ? o.pagar : undefined, des: o.desfazerPag.length ? o.desfazerPag : undefined };
+      est.feitos[id] = { t: agora, r: resposta, pdf: !temUndo && o.pdf || undefined, pagar: o.pagar.length ? o.pagar : undefined, des: o.desfazerPag.length ? o.desfazerPag : undefined };
       if (alt) est.feitos[alt] = est.feitos[id];
       const ks = Object.keys(est.feitos); if (ks.length > 500) ks.sort((x, y) => est.feitos[x].t - est.feitos[y].t).slice(0, ks.length - 500).forEach(k => delete est.feitos[k]);
 
