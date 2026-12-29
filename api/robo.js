@@ -6,8 +6,9 @@ import { sincronizar } from './comissao.js';
 import { regra, firmeza, valida, executar, completa, AJUDA } from '../lib/robo.js';
 import { relatorio } from '../lib/relatorio.js';
 import { entender } from '../lib/frase-venda.js';
+import { lerMeta, planoDo, fraseMeta, paraRelatorio } from '../lib/metas.js';
 
-const K = { proj: PREFIXO + 'g360_projetos_v3', tx: PREFIXO + 'transacoes', metas: PREFIXO + 'metas', vend: PREFIXO + 'vendedores', est: PREFIXO + 'robo:estado', trava: PREFIXO + 'robo:trava' };
+const K = { proj: PREFIXO + 'g360_projetos_v3', tx: PREFIXO + 'transacoes', metas: PREFIXO + 'metas', plano: PREFIXO + 'metas_plano', vend: PREFIXO + 'vendedores', est: PREFIXO + 'robo:estado', trava: PREFIXO + 'robo:trava' };
 const diaSP = ms => new Date(ms - 3 * 36e5).toISOString().slice(0, 10);
 const vazio = () => ({ version: 2, projects: [], logs: [], timer: null, settings: { dailyHours: 6, hourCost: 45 }, events: [], deleted: {} });
 function abre(v) { let o = v; for (let i = 0; i < 2 && typeof o === 'string'; i++) o = JSON.parse(o); return o; }
@@ -35,7 +36,10 @@ export default async function handler(req, res) {
       const [p, t] = [await c.get(K.proj), await c.get(K.tx)], db = p ? abre(p) : vazio(), tx = t ? abre(t) : [];
       if (!Array.isArray(db?.projects) || !Array.isArray(tx)) return res.status(500).json({ error: 'dados ilegiveis' });
       let metas = {}; try { metas = abre(await c.get(K.metas)) || {}; } catch (e) {}
-      return res.status(200).json({ ok: true, r: relatorio({ db, tx, comissoes: Array.isArray(q.comissoes) ? q.comissoes : [], metas, hoje: diaSP(agora), tipo: q.relatorio === 'noite' ? 'noite' : 'manha' }) });
+      let salvo = {}; try { salvo = JSON.parse((await c.get(K.plano)) || '{}'); } catch (e) {}
+      const M = paraRelatorio({ tx, salvo, tela: metas, hoje: diaSP(agora) });
+      if (q.relatorio === 'metas') return res.status(200).json({ ok: true, r: { hoje: diaSP(agora), metas: M } });
+      return res.status(200).json({ ok: true, r: relatorio({ db, tx, comissoes: Array.isArray(q.comissoes) ? q.comissoes : [], metas, hoje: diaSP(agora), plano: M.planos, tipo: q.relatorio === 'noite' ? 'noite' : 'manha' }) });
     }
     for (let i = 0; i < 40 && !dono; i++) { const d = crypto.randomUUID(); if (await c.set(K.trava, d, { NX: true, EX: 60 })) dono = d; else await new Promise(z => setTimeout(z, 300)); }
     if (!dono) return res.status(503).json({ error: 'ocupado' });
@@ -44,6 +48,19 @@ export default async function handler(req, res) {
     if (!id || !texto) return res.status(400).json({ error: 'faltou a mensagem' });
     const ja = estado.feitos[id] || (alt && estado.feitos[alt]);
     if (ja && !q.simular) return res.status(200).json({ ok: true, repetida: true, resposta: ja.r, pagar: ja.pagar || [], desfazerPag: ja.des || [] });
+
+    // Metas do mes: ver, mudar ou pedir o relatorio. Fica numa chave so dela, sem mexer em lancamento nenhum.
+    const mt = lerMeta(texto, hoje);
+    if (mt) {
+      let salvo = {}, tela = {}, resp = ''; try { salvo = JSON.parse((await c.get(K.plano)) || '{}'); } catch (e) {} try { tela = abre(await c.get(K.metas)) || {}; } catch (e) {}
+      if (mt.erro) resp = 'Não entendi o valor da meta. Exemplo: meta de fevereiro 20 mil';
+      else if (!mt.pdf) {
+        if (!mt.ver) { const a = salvo[mt.m] || {}; if (mt.meta) { a.meta = mt.meta; delete a.qtd; } if (Object.keys(mt.qtd).length) a.qtd = { ...(planoDo(mt.m, salvo, tela)?.qtd || {}), ...(a.qtd || {}), ...mt.qtd }; salvo[mt.m] = a; }
+        resp = fraseMeta(planoDo(mt.m, salvo, tela), mt.m);
+      }
+      if (!q.simular) { if (!mt.pdf && !mt.ver && !mt.erro) await c.set(K.plano, JSON.stringify(salvo)); estado.feitos[id] = { t: agora, r: resp }; if (alt) estado.feitos[alt] = estado.feitos[id]; await c.set(K.est, JSON.stringify(estado)); }
+      return res.status(200).json({ ok: true, resposta: resp, pdf: mt.pdf ? 'metas' : undefined });
+    }
 
     for (let vez = 0; vez < 4; vez++) {
       const [pTxt, tTxt, vTxt] = [await c.get(K.proj), await c.get(K.tx), await c.get(K.vend)];
