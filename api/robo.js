@@ -7,7 +7,7 @@ import { regra, firmeza, valida, executar, completa, AJUDA } from '../lib/robo.j
 import { relatorio } from '../lib/relatorio.js';
 import { entender } from '../lib/frase-venda.js';
 
-const K = { proj: PREFIXO + 'g360_projetos_v3', tx: PREFIXO + 'transacoes', vend: PREFIXO + 'vendedores', est: PREFIXO + 'robo:estado', trava: PREFIXO + 'robo:trava' };
+const K = { proj: PREFIXO + 'g360_projetos_v3', tx: PREFIXO + 'transacoes', metas: PREFIXO + 'metas', vend: PREFIXO + 'vendedores', est: PREFIXO + 'robo:estado', trava: PREFIXO + 'robo:trava' };
 const diaSP = ms => new Date(ms - 3 * 36e5).toISOString().slice(0, 10);
 const vazio = () => ({ version: 2, projects: [], logs: [], timer: null, settings: { dailyHours: 6, hourCost: 45 }, events: [], deleted: {} });
 function abre(v) { let o = v; for (let i = 0; i < 2 && typeof o === 'string'; i++) o = JSON.parse(o); return o; }
@@ -34,7 +34,8 @@ export default async function handler(req, res) {
     if (q.relatorio) {
       const [p, t] = [await c.get(K.proj), await c.get(K.tx)], db = p ? abre(p) : vazio(), tx = t ? abre(t) : [];
       if (!Array.isArray(db?.projects) || !Array.isArray(tx)) return res.status(500).json({ error: 'dados ilegiveis' });
-      return res.status(200).json({ ok: true, r: relatorio({ db, tx, comissoes: Array.isArray(q.comissoes) ? q.comissoes : [], hoje: diaSP(agora), tipo: q.relatorio === 'noite' ? 'noite' : 'manha' }) });
+      let metas = {}; try { metas = abre(await c.get(K.metas)) || {}; } catch (e) {}
+      return res.status(200).json({ ok: true, r: relatorio({ db, tx, comissoes: Array.isArray(q.comissoes) ? q.comissoes : [], metas, hoje: diaSP(agora), tipo: q.relatorio === 'noite' ? 'noite' : 'manha' }) });
     }
     for (let i = 0; i < 40 && !dono; i++) { const d = crypto.randomUUID(); if (await c.set(K.trava, d, { NX: true, EX: 60 })) dono = d; else await new Promise(z => setTimeout(z, 300)); }
     if (!dono) return res.status(503).json({ error: 'ocupado' });
