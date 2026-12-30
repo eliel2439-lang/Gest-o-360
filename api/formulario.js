@@ -1,0 +1,59 @@
+// Formulario do cliente. Com o codigo do link: le e salva so as respostas daquele cliente. Com a senha do Gestao: cria o link e ve as respostas.
+import { banco, PREFIXO, temAcesso, trocaSe } from './_banco.js';
+import { K, linkDe, tipoDe, limpa, faltando, textoDados, codigoDoProjeto, lerForm, projetoDe, recebeu, avisar, fraseAviso } from '../lib/formulario.js';
+import { sincronizar } from './comissao.js';
+
+const ipDe = req => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '?').split(',')[0].trim();
+async function conta(c, k, seg) { const n = await c.incr(k); if (n === 1) await c.expire(k, seg); return n; }
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  try {
+    const c = await banco(), agora = Date.now();
+    // ----- dono -----
+    const proj = String((req.method === 'GET' ? req.query.projeto : req.body?.projeto) || '').slice(0, 120);
+    if (proj) {
+      if (!temAcesso(req)) return res.status(401).json({ error: 'Entre com a senha.' });
+      const { p } = await projetoDe(c, proj);
+      if (!p) return res.status(404).json({ error: 'Projeto ainda não chegou ao servidor. Espere salvar e tente de novo.' });
+      const tipo = tipoDe(p); if (!tipo) return res.status(200).json({ ok: true, tipo: '' });
+      const cod = req.method === 'POST' ? await codigoDoProjeto(c, p, agora) : await c.hGet(K.idx, proj);
+      if (!cod) return res.status(200).json({ ok: true, tipo, link: '' });
+      const f = (await lerForm(c, cod))?.f || {}, S = f.dados || {};
+      return res.status(200).json({ ok: true, tipo, link: linkDe(cod), salvo: f.salvo || 0, enviado: f.enviado || 0, mudou: f.mudou || 0, falta: f.dados ? faltando(S, tipo).length : 0, texto: f.dados ? textoDados(S, tipo) : '' });
+    }
+    // ----- cliente -----
+    const cod = String((req.method === 'GET' ? req.query.c : req.body?.c) || ''), ip = ipDe(req);
+    if (Number(await c.get(PREFIXO + 'tentativas:form:' + ip)) >= 40) return res.status(429).json({ error: 'Muitas tentativas. Espere 15 minutos.' });
+    const x = await lerForm(c, cod), p = x ? (await projetoDe(c, x.f.proj)).p : null;
+    if (!x || !p || !tipoDe(p)) { await conta(c, PREFIXO + 'tentativas:form:' + ip, 900); return res.status(404).json({ error: 'link' }); }
+    const tipo = tipoDe(p);
+    if (req.method === 'GET') return res.status(200).json({ ok: true, tipo, dados: x.f.dados, v: x.f.v || 0, enviado: !!x.f.enviado });
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Metodo nao permitido.' });
+    if (await conta(c, PREFIXO + 'tentativas:formgrava:' + cod, 3600) > 600) return res.status(429).json({ error: 'Muitas gravações. Espere um pouco.' });
+    if (JSON.stringify(req.body.dados || '').length > 80000) return res.status(413).json({ error: 'Texto grande demais.' });
+    const S = limpa(req.body.dados), enviar = req.body.enviar === true;
+    delete S.tipo;
+    if (enviar) { const f = faltando(S, tipo); if (f.length) return res.status(422).json({ error: 'Faltam respostas.', falta: f }); }
+    for (let i = 0; i < 6; i++) {
+      const y = i ? await lerForm(c, cod) : x; if (!y) return res.status(404).json({ error: 'link' });
+      const f = { ...y.f, dados: S, salvo: agora, v: (y.f.v || 0) + 1 }, primeira = enviar && !y.f.enviado;
+      if (primeira) f.enviado = agora; else if (enviar) f.mudou = agora;
+      if (!(await trocaSe(c, K.form + cod, y.t, JSON.stringify(f)))) continue;
+      if (enviar) {
+        // Se algo falhar daqui para a frente, desfaz o "enviado" para o cliente poder tentar de novo.
+        try {
+          if (primeira) {
+            const r = await recebeu(c, p.id, agora); if (r) await avisar(c, 'f' + cod.slice(0, 10), fraseAviso(r, S, tipo));
+            try { await sincronizar(); } catch (e) {}
+          } else if (await conta(c, PREFIXO + 'tentativas:formaviso:' + cod, 3600) <= 3) await avisar(c, 'm' + cod.slice(0, 10) + agora, `*${p.client || p.name} mudou respostas do formulário*\nConfira em Projetos, no cliente.`);
+        } catch (e) { if (primeira) { const z = await lerForm(c, cod); if (z) { delete z.f.enviado; await c.set(K.form + cod, JSON.stringify(z.f)); } } throw e; }
+      }
+      return res.status(200).json({ ok: true, v: f.v, enviado: !!f.enviado });
+    }
+    return res.status(503).json({ error: 'ocupado' });
+  } catch (e) {
+    console.error('formulario', e.message);
+    return res.status(500).json({ error: 'Não consegui salvar agora.' });
+  }
+}

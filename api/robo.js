@@ -6,6 +6,7 @@ import { sincronizar } from './comissao.js';
 import { regra, firmeza, valida, executar, completa, AJUDA } from '../lib/robo.js';
 import { relatorio } from '../lib/relatorio.js';
 import { entender } from '../lib/frase-venda.js';
+import { codigoDoProjeto, linkDe, tipoDe, lerForm, pegarAvisos, avisosFeitos } from '../lib/formulario.js';
 import { lerMeta, planoDo, fraseMeta, paraRelatorio } from '../lib/metas.js';
 
 const K = { proj: PREFIXO + 'g360_projetos_v3', tx: PREFIXO + 'transacoes', metas: PREFIXO + 'metas', plano: PREFIXO + 'metas_plano', vend: PREFIXO + 'vendedores', est: PREFIXO + 'robo:estado', trava: PREFIXO + 'robo:trava' };
@@ -31,6 +32,11 @@ export default async function handler(req, res) {
   let c, dono = '';
   try {
     c = await banco();
+    // Recados para o grupo (formulario que chegou): o robo busca e confirma quando mandou.
+    if (q.avisos) {
+      if (Array.isArray(q.avisosFeitos) && q.avisosFeitos.length) await avisosFeitos(c, q.avisosFeitos.slice(0, 50).map(String));
+      return res.status(200).json({ ok: true, avisos: await pegarAvisos(c, String(q.avisos).slice(0, 40)) });
+    }
     // PDF diario: so leitura, sem trava.
     if (q.relatorio) {
       const [p, t] = [await c.get(K.proj), await c.get(K.tx)], db = p ? abre(p) : vazio(), tx = t ? abre(t) : [];
@@ -97,7 +103,17 @@ export default async function handler(req, res) {
 
       const o = executar(acoes, { db, tx, vendsFin, vends, comissoes: Array.isArray(q.comissoes) ? q.comissoes : [], estado: est, hoje, agora, id });
       if (o.pend) est.pend = o.pend;
-      const resposta = [...o.linhas, larga].filter(Boolean).join('\n\n').slice(0, 3500);
+      let resposta = [...o.linhas, larga].filter(Boolean).join('\n\n').slice(0, 3500);
+      // Link do formulario: em toda venda nova com site (menos contabilidade) e quando ele pede.
+      const novas = o.undo.proj.filter(x => !x[1]).map(x => x[0]);
+      for (const pid of [...new Set([...novas, ...(o.form || [])])]) {
+        const p = db.projects.find(x => x.id === pid), pediu = (o.form || []).includes(pid); let t = '';
+        if (!p || !tipoDe(p)) t = 'Só tem formulário quando o cliente fecha site.';
+        else if (q.simular) t = '(link do formulário)';
+        else { const cod = await codigoDoProjeto(c, p, agora), f = (await lerForm(c, cod))?.f || {}; t = linkDe(cod) + (pediu ? f.enviado ? '\nJá foi preenchido. As respostas estão em Projetos.' : f.salvo ? '\nEle já começou a preencher e ainda não enviou.' : '' : ''); }
+        if (pediu) resposta = resposta.replace(`{{form:${pid}}}`, t);
+        else if (p && tipoDe(p) && p.ramo !== 'contabilidade') resposta += '\nFormulário para mandar ao cliente: ' + t;
+      }
       if (q.simular) return res.status(200).json({ ok: true, simulado: true, acoes, pdf: o.pdf, resposta });
       const temUndo = o.undo.tx.length || o.undo.proj.length || o.undo.logs.length || o.undo.pag.length;
       if (temUndo && !o.cancelou) est.hist = [...(est.hist || []), { ...o.undo, em: agora }].slice(-15);

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Formulário do site</title>
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0d2b42">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--az:#1d6ba3;--esc:#0d2b42;--cl:#e6f1f9;--lin:#c9d6e0;--txt:#13212c;--mut:#51626f;--erro:#b3261e;--ok:#15703f}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-bottom:90px}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--txt);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #7dbbe6;outline-offset:2px}
+.cx{max-width:680px;margin:0 auto;padding-inline:18px}
+.bt{min-height:50px;padding:12px 22px;border-radius:12px;border:1.5px solid var(--az);background:var(--az);color:#fff;font-weight:700}
+.bt.v{background:#fff;color:var(--az)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--esc);color:#fff}
+header .cx{padding-block:18px 20px}
+.mar{display:flex;align-items:center;gap:12px;font-weight:600}
+.mar span{background:#fff;border-radius:10px;padding:5px;display:flex}.mar img{height:34px;display:block}
+header h1{font-size:clamp(26px,7vw,34px);line-height:1.1;margin:16px 0 0;font-weight:800;text-wrap:balance}
+#prog{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:18px}
+#prog button{background:none;border:0;color:#fff;text-align:left;padding:0;min-height:44px;font-size:14px;font-weight:600;line-height:1.25;display:flex;flex-direction:column}
+#prog i{display:block;flex:none;height:6px;border-radius:9px;background:#ffffff38;margin-bottom:7px;overflow:hidden}
+#prog i u{display:block;height:100%;background:#63b4ea;border-radius:9px;transition:width .3s}
+#prog button[disabled]{opacity:.65;cursor:default}
+</style>
+<div id="cli" hidden>
+<header><div class="cx"><div class="mar"><span><img alt="" src="data:image/webp;base64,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"></span>ES Soluções Digitais</div>
+<h1 id="ola">Vamos montar o seu site</h1><div id="prog"></div></div></header>
+
+<style>
+main.cx{padding-block:26px 130px}
+main h2{font-size:25px;line-height:1.15;margin:0 0 4px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 20px}
+.c{margin:0 0 18px;border:0;padding:0}
+.c>label,.c>legend{display:block;font-weight:600;margin-bottom:6px;padding:0}
+.c small{font-weight:400;color:var(--mut);font-size:14px}
+.c input[type=text],.c input[type=tel],.c input[type=email],.c input[type=time],.c textarea{width:100%;min-height:50px;padding:12px 14px;border:1.5px solid var(--lin);border-radius:11px;background:#fff}
+.c textarea{min-height:108px;resize:vertical;display:block}
+.c input:focus,.c textarea:focus{border-color:var(--az);outline:3px solid #cfe5f5}
+.c.e input,.c.e textarea{border-color:var(--erro)}
+.msg{color:var(--erro);font-size:14px;font-weight:600;margin:6px 0 0}
+.d{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:end}
+.ops{display:flex;flex-wrap:wrap;gap:9px}
+.op{position:relative;display:flex}
+.op input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.op span{display:flex;align-items:center;gap:9px;min-height:46px;padding:9px 15px;border:1.5px solid var(--lin);border-radius:11px;font-weight:500;line-height:1.3}
+.op span::before{content:"";flex:none;width:18px;height:18px;border:2px solid #8a9aa7;border-radius:5px}
+.op input[type=radio]+span::before{border-radius:50%}
+.op input:checked+span{border-color:var(--az);background:var(--cl)}
+.op input:checked+span::before{border-color:var(--az);background:var(--az);box-shadow:inset 0 0 0 3px #fff}
+.op input:focus-visible+span{outline:3px solid #7dbbe6;outline-offset:2px}
+.ops.g{display:grid;gap:9px}.ops.g span{width:100%}.ops.g .op em{display:block;font-style:normal;font-weight:400;font-size:14px;color:var(--mut)}
+.vis{display:grid;grid-template-columns:repeat(auto-fit,minmax(98px,1fr));gap:9px}
+.vis .op span{flex-direction:column;align-items:stretch;width:100%;padding:8px;gap:8px;text-align:center}.vis .op span::before{display:none}
+.vis b{font-weight:600!important;font-size:15px}.vis em{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--mut)}
+.vis .op input:checked+span{box-shadow:0 0 0 2px var(--az)}
+.mi{--f:#fff;--t:#17324a;--q:#dbe7f0;--c:#1d6ba3;height:92px;border-radius:7px;background:var(--f);border:1px solid #c9d6e0;overflow:hidden;display:grid;grid-template-rows:11px 1fr 26px;perspective:180px}
+.mi i{display:block}.mi .a{background:var(--t);opacity:.9}.mi .b{display:grid;place-content:center;justify-items:center;gap:5px;background:var(--h,transparent)}
+.mi .b u{display:block;height:5px;width:46px;border-radius:3px;background:var(--t)}.mi .b u+u{width:28px;background:var(--c)}
+.mi .q{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:0 5px 6px}.mi .q i{background:var(--q);border-radius:var(--ra,3px)}
+.mi.claro{--h:#eaf2f8}.mi.escuro{--f:#0d1b29;--t:#e8eef3;--q:#24394c;--c:#d2a85a}.mi.tanto{background:linear-gradient(105deg,#fff 50%,#0d1b29 50%);--t:#7d909f;--q:#93a5b3}
+.mi.classico{--t:#2c2a26;--q:#e4dccb;--c:#a5813f;--ra:0;--h:#f5f0e6}.mi.classico .b u{height:3px}.mi.moderno{--t:#0b2b6b;--q:#bcd4ff;--c:#2f6bff;--ra:8px;--h:linear-gradient(120deg,#dce8ff,#f3f7ff)}.mi.moderno .b u{height:8px}
+.mi.f1 .q i{animation:sobe 3s ease-in-out infinite}.mi.f2 .q i{animation:sobe2 2.4s ease-in-out infinite}.mi.f2 .b u{animation:brilha 2.4s infinite}
+.mi.f3{--f:#0d1b29;--t:#e8eef3;--q:#2c6f9f;--c:#63b4ea}.mi.f3 .b{perspective:120px}.mi.f3 .b u:first-child{width:26px;height:26px;border-radius:6px;background:linear-gradient(135deg,#8fd0fa,#1d6ba3);animation:gira 3.5s linear infinite}.mi.f3 .q i{animation:tomba 2.6s ease-in-out infinite}
+.mi .q i:nth-child(2){animation-delay:.25s!important}.mi .q i:nth-child(3){animation-delay:.5s!important}
+@keyframes sobe{50%{opacity:.45}}@keyframes sobe2{50%{transform:translateY(-6px)}}@keyframes brilha{50%{background:#63b4ea}}@keyframes gira{to{transform:rotateY(360deg)}}@keyframes tomba{50%{transform:rotateX(28deg) rotateY(-24deg) translateY(-4px)}}
+.gr{border-top:1px solid var(--lin);padding-top:16px;margin-top:20px}
+.gr h3{margin:0 0 10px;font-size:18px}
+.vm{min-height:46px;margin-top:10px;padding:0;border:0;background:none;color:var(--az);font-weight:700;text-decoration:underline}
+.add{display:flex;gap:8px;margin-top:10px}.add input{flex:1}
+.add button{min-height:50px;border-radius:11px;padding:0 16px;border:1.5px solid var(--az);background:#fff;color:var(--az);font-weight:700}
+#pe{position:fixed;inset:auto 0 0;background:#fff;border-top:1px solid var(--lin);z-index:5}
+#pe .cx{display:flex;gap:10px;align-items:center;padding-block:10px}
+#pe .bt:last-child{flex:1}
+#salvo{font-size:14px;color:var(--mut);text-align:center;margin:22px 0 0}
+.rev{border-top:1px solid var(--lin);padding:14px 0}.rev h3{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 4px;font-size:18px}
+.rev h3 button{min-height:44px;border:0;background:none;color:var(--az);font-weight:700;text-decoration:underline}
+.rev dl{margin:0;display:grid;gap:6px}.rev dt{font-size:14px;color:var(--mut)}.rev dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.nota{background:var(--cl);border-radius:12px;padding:14px 16px;margin:0 0 18px}.nota ol{margin:8px 0 0;padding-left:20px}
+.aju{font-size:14px;color:var(--mut);margin:6px 0 0}
+.bom{background:var(--cl);border-radius:16px;padding:24px 20px}
+.bom h2{margin-bottom:10px}.bom p{margin:0 0 14px}.bom ul{margin:0 0 18px;padding-left:20px}
+.bom .bt{display:block;width:100%;margin-top:10px;text-align:center;text-decoration:none}
+</style>
+<main class="cx" id="tela" tabindex="-1" style="outline:0"></main>
+<div id="pe"><div class="cx"><button class="bt v" id="volta">Voltar</button><button class="bt" id="vai">Continuar</button></div></div>
+</div>
+
+<div class="cx" id="carrega" role="status" style="padding-block:60px;text-align:center;color:var(--mut)">Abrindo o formulário...</div>
+<script>{
+const $=i=>document.getElementById(i),COD=location.pathname.split('/').pop(),K='es-form-'+COD;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AREAS={
+'Direito de Família':['Divórcio consensual','Divórcio litigioso','Divórcio em cartório','Pensão alimentícia','Revisão de pensão','Execução de pensão atrasada','Guarda dos filhos','Regulamentação de visitas','União estável','Dissolução de união estável','Partilha de bens no divórcio','Reconhecimento de paternidade','Alienação parental','Adoção','Interdição e curatela','Pacto antenupcial','Medida protetiva'],
+'Inventário e Sucessões':['Inventário em cartório','Inventário judicial','Inventário negativo','Testamento','Partilha entre herdeiros','Sobrepartilha','Alvará judicial','Planejamento sucessório','Doação em vida','Holding familiar','Renúncia de herança','Disputa entre herdeiros','Cobrança de dívidas do falecido','Regularização de bens herdados'],
+'Direito Trabalhista':['Verbas rescisórias','Rescisão indireta','Reversão de justa causa','Horas extras','Reconhecimento de vínculo','Assédio moral','Assédio sexual no trabalho','Acidente de trabalho','Doença ocupacional','Insalubridade e periculosidade','Desvio e acúmulo de função','Equiparação salarial','FGTS não depositado','Estabilidade da gestante','Trabalho doméstico','Acordo trabalhista','Defesa de empresas em ação trabalhista','Consultoria trabalhista para empresas'],
+'Direito Previdenciário':['Aposentadoria por idade','Aposentadoria por tempo de contribuição','Aposentadoria especial','Aposentadoria rural','Aposentadoria da pessoa com deficiência','Aposentadoria por incapacidade permanente','Auxílio por incapacidade temporária','Auxílio-acidente','BPC/LOAS para idoso','BPC/LOAS para pessoa com deficiência','Pensão por morte','Salário-maternidade','Auxílio-reclusão','Revisão de benefício do INSS','Recurso de benefício negado','Benefício cortado pelo INSS','Planejamento previdenciário','Acerto do CNIS'],
+'Direito Civil':['Elaboração e revisão de contratos','Quebra de contrato','Cobrança de dívidas','Execução de cheque e nota promissória','Indenização por danos morais','Indenização por danos materiais','Acidente de trânsito com vítima','Responsabilidade civil','Usucapião','Reintegração de posse','Problemas entre vizinhos','Notificação extrajudicial','Defesa em ação de cobrança','Obrigação de fazer'],
+'Direito do Consumidor':['Nome negativado indevidamente','Cobrança indevida','Produto com defeito','Serviço mal prestado','Compra não entregue','Cancelamento e reembolso','Atraso ou cancelamento de voo','Bagagem extraviada','Problemas com telefonia e internet','Problemas com energia e água','Golpe do Pix','Fraude em compras online','Propaganda enganosa','Defesa de empresas no Procon'],
+'Direito Bancário':['Revisão de contrato bancário','Juros abusivos','Busca e apreensão de veículo','Revisão de financiamento de veículo','Empréstimo não reconhecido','Consignado indevido','Descontos indevidos na conta','Cartão de crédito consignado','Superendividamento','Renegociação de dívidas','Fraude bancária','Conta bloqueada','Defesa em execução bancária','Leilão de imóvel financiado'],
+'Direito Criminal':['Prisão em flagrante','Audiência de custódia','Habeas corpus','Liberdade provisória','Acompanhamento em delegacia','Defesa em inquérito policial','Defesa em processo criminal','Tribunal do Júri','Tráfico de drogas','Violência doméstica','Crimes contra o patrimônio','Crimes contra a honra','Crimes de trânsito','Crimes digitais','Crimes tributários e empresariais','Execução penal','Progressão de regime','Recursos criminais'],
+'Direito Imobiliário':['Compra e venda de imóveis','Análise de documentos do imóvel','Contrato de aluguel','Despejo','Cobrança de aluguel','Revisão de aluguel','Distrato de imóvel na planta','Atraso na entrega da obra','Usucapião de imóvel','Regularização de imóvel','Adjudicação compulsória','Direito condominial','Cobrança de condomínio','Defeitos na construção','Imóvel em leilão','Divisão de imóvel entre donos'],
+'Direito Empresarial':['Abertura de empresa','Contrato social e alterações','Acordo de sócios','Saída ou exclusão de sócio','Dissolução de sociedade','Contratos empresariais','Recuperação judicial','Falência','Recuperação de crédito','Registro de marca','Compra e venda de empresas','Holding patrimonial','Franquias','Assessoria jurídica mensal'],
+'Direito Tributário':['Planejamento tributário','Defesa em execução fiscal','Defesa em auto de infração','Recuperação de tributos','Parcelamento de dívidas fiscais','Exclusão do Simples Nacional','Isenção de imposto de renda por doença','Malha fina','Contestação de IPTU','ITBI','ITCMD sobre herança','ICMS e ISS','Certidão negativa de débitos','Consultoria tributária'],
+'Direito de Trânsito':['Recurso de multa','Suspensão da CNH','Cassação da CNH','Lei Seca','Recusa do bafômetro','Pontuação da CNH','Indicação de condutor','Multa por excesso de velocidade','Permissão para dirigir','Veículo apreendido','Acidente de trânsito','Multas de empresas e frotas'],
+'Direito da Saúde':['Medicamento de alto custo','Cirurgia negada pelo plano','Tratamento negado pelo plano','Home care','Terapias para autismo','Reajuste abusivo do plano','Cancelamento do plano de saúde','Carência em urgência','Reembolso do plano','Tratamento pelo SUS','Internação e UTI','Erro médico','Erro odontológico','Defesa de profissionais da saúde'],
+'Direito Administrativo':['Concurso público','Servidor público','Processo administrativo disciplinar','Aposentadoria do servidor','Licitações e contratos públicos','Mandado de segurança','Improbidade administrativa','Desapropriação','Indenização contra o Estado','Multas administrativas'],
+'Direito Digital':['Remoção de conteúdo da internet','Conta invadida ou bloqueada','Ofensas em redes sociais','Vazamento de dados pessoais','Adequação à LGPD','Termos de uso e política de privacidade','Contratos digitais','Uso indevido de imagem','Direitos autorais na internet','Golpes virtuais']};
+const lista=()=>AREAS;const TESTE=false;
+let S={},V=0;
+const PAGS=['O escritório','Perguntas frequentes','Contato'];
+const HOME=['Qual é o seu caso?','Áreas de atuação','Sobre você','Equipe','Números do escritório','Como funciona','Perguntas frequentes','Mapa e onde atende','Avaliações do Google'];
+const ini=()=>({p:0,max:0,tipo:'site',areas:[],serv:[],dest:[],home:[...HOME],pags:[...PAGS],efeitos:'Bastante 3D'});
+const goo=()=>S.tipo==='google',nsoc=()=>S.temsoc==='Sim'?+(S.nsoc||0):0;
+
+/* campo: [tipo,id,rotulo,ajuda,extra] ; * no rotulo = obrigatorio */
+const SIMNAO=['Sim','Não'];
+const T=[
+{pt:0,h:'Quem é você',s:'Primeiro os dados que vão aparecer no site.',c:()=>[
+ ['r','gen','Você é*',,['Advogada','Advogado']],
+ ['t','empresa','Nome do escritório*','Como deve aparecer no site'],
+ ['t','resp','Seu nome completo*'],['t','reg','Número da OAB*','Exemplo: SP 123.456'],
+ ['t','razao','Razão social'],['t','cnpj','CNPJ',,{im:'numeric'}]]},
+{pt:0,h:'Sócios e equipe',s:'Outros advogados que devem aparecer no site com você.',c:()=>[
+ ['r','temsoc','Tem sócio ou equipe para mostrar no site?*',,SIMNAO],
+ ...(S.temsoc==='Sim'?[['r','nsoc','Quantos, sem contar você?*',,['1','2','3','4','5','6','7','8']]]:[]),
+ ...Array.from({length:nsoc()},(_,i)=>i+1).flatMap(i=>[['h',S['s'+i+'nome']||'Advogado(a) '+i],['t','s'+i+'nome','Nome completo*'],['t','s'+i+'oab','Número da OAB*'],['r','s'+i+'cargo','No escritório é',,['Sócio(a)','Associado(a)']],['t','s'+i+'desde','Advoga desde que ano?',,{im:'numeric'}],['a','s'+i+'form','Formação','Graduação, pós e especializações'],['a','s'+i+'hist','Breve história']])]},
+{pt:0,h:'Contato e endereço',s:'É por aqui que os clientes vão falar com você.',c:()=>[
+ ['t','zap','WhatsApp que vai no site*','Com DDD',{ty:'tel',ac:'tel'}],
+ ['t','fixo','Telefone fixo',,{ty:'tel'}],['t','email','E-mail',,{ty:'email',ac:'email'}],
+ ['r','temend','Tem endereço para mostrar no site?*',,['Sim','Não']],
+ ...(S.temend==='Sim'?[['t','cep','CEP*','A rua, o bairro e a cidade aparecem sozinhos',{im:'numeric',ac:'postal-code'}],['t','rua','Rua*'],['d',[['t','num','Número*'],['t','compl','Complemento']]],['t','bairro','Bairro*'],['d',[['t','cidade','Cidade*'],['t','uf','Estado*']]]]:[]),
+ ['t','insta','Instagram'],['t','face','Facebook'],['t','linkedin','LinkedIn']]},
+{pt:0,h:'Onde e quando você atende',s:'Pode marcar mais de um lugar.',c:()=>[
+ ['g','onde','Onde você atende*',,[['Minha cidade e redondeza','Nós colocamos as cidades em volta do escritório'],['Todo o Brasil, online','Por videochamada ou WhatsApp'],['Cidades que eu escolher','Você escreve quais']],1],
+ ...((S.onde||[]).includes('Cidades que eu escolher')?[['a','cidades','Quais cidades?*','Uma em cada linha ou separadas por vírgula']]:[]),
+ ['r','h24','Atende 24 horas?*',,['Não','Sim, todos os dias','Só urgências, pelo WhatsApp']],
+ ...(S.h24==='Sim, todos os dias'?[]:[
+ ['d',[['t','abre','Seg. a sexta, abre*',,{ty:'time'}],['t','fecha','Fecha*',,{ty:'time'}]]],
+ ['r','sexta','Na sexta o horário é igual?*',,SIMNAO],...(S.sexta==='Não'?[['d',[['t','sexa','Sexta, abre*',,{ty:'time'}],['t','sexf','Fecha*',,{ty:'time'}]]]]:[]),
+ ['r','sab','Atende no sábado?*',,SIMNAO],...(S.sab==='Sim'?[['d',[['t','saba','Sábado, abre*',,{ty:'time'}],['t','sabf','Fecha*',,{ty:'time'}]]]]:[]),
+ ['r','dom7','Atende no domingo?*',,SIMNAO],...(S.dom7==='Sim'?[['d',[['t','doma','Domingo, abre*',,{ty:'time'}],['t','domf','Fecha*',,{ty:'time'}]]]]:[]),
+ ['t','almoco','Horário de almoço','Se fecha']]),
+ ['m','atend','Marque o que tem',,['Só com agendamento','Estacionamento','Entrada com acessibilidade']]]},
+{pt:0,h:'Sobre você',s:'Pode escrever do seu jeito. Os textos do site a gente arruma.',c:()=>[
+ ['t','desde','Advoga desde que ano?',,{im:'numeric'}],
+ ['a','form','Formação','Graduação, pós e especializações, uma em cada linha'],
+ ['a','hist','Conte um pouco da sua trajetória','Pode ser em tópicos. Se preferir, mande um áudio no WhatsApp'],
+ ['a','frase','Uma frase sua sobre o seu trabalho','Ela pode aparecer em destaque no site, com o seu nome']]},
+{pt:1,h:'Áreas em que você atua',s:'Marque todas. Cada área vira uma página do site.',c:()=>[['x','areas','Áreas*',Object.keys(AREAS)]]},
+{pt:1,h:'Serviços de cada área',s:'Eles aparecem dentro da página de cada área. Toque em Ver mais para abrir a lista inteira.',c:()=>[['s']]},
+{pt:1,h:'O que destacar',s:'Escolha até 3. Elas aparecem primeiro no site.',c:()=>[
+ ['m3','dest','Áreas principais',,S.areas],
+ ['a','perg','O que os clientes mais te perguntam?','Vira a parte de perguntas frequentes. Uma em cada linha'],
+]},
+{pt:2,se:goo,h:'O seu perfil no Google',s:'É o que aparece no Google e no Maps quando procuram o escritório.',c:()=>[
+ ['r','gtem','Já tem perfil no Google?*',,['Sim','Não','Não sei']],
+ ...(S.gtem==='Sim'?[['t','glink','Link do perfil, ou o nome como aparece no Maps*'],['r','gacesso','Você consegue entrar nesse perfil?*',,['Sim','Não','Outra pessoa cuida']]]:[]),
+ ...(S.gtem==='Sim'&&S.gacesso==='Sim'?[['n','<b>Libere o acesso para a gente atualizar:</b><ol><li>Abra o seu perfil no Google</li><li>Entre em Configurações do perfil, depois em Pessoas e acesso</li><li>Toque em Adicionar e coloque <b>elielconsultoriagmb@gmail.com</b></li><li>Escolha <b>Gerente</b></li></ol>']]:[]),
+ ...(S.gtem&&S.gtem!=='Sim'?[['t','gmail','Seu Gmail','O perfil fica ligado a ele',{ty:'email'}]]:[]),
+ ['r','gprinc','Qual área você mais quer divulgar no Google?*',,S.areas],
+ ['t','gabriu','Quando o escritório abriu?','Mês e ano'],
+ ['r','gend','Mostrar o endereço no Google?',,['Sim','Não, só a região que atendo']]]},
+{pt:2,se:goo,h:'O que o escritório tem',s:'O Google mostra essas informações no perfil. Marque só o que for verdade.',c:()=>[
+ ['m','gestr','Estrutura',,['Estacionamento gratuito','Estacionamento pago','Banheiro','Wi-Fi']],
+ ['m','gaces','Acessibilidade',,['Entrada acessível para cadeira de rodas','Estacionamento acessível','Banheiro acessível','Assentos acessíveis','Aro de indução magnética']],
+ ['m','gmais','O escritório também',,['É de uma empreendedora','Recebe bem o público LGBTQ+','É um espaço seguro para pessoas transgênero','Tem banheiro de gênero neutro']],
+ ['r','gfer','Abre em feriados?',,['Sim','Não','Alguns']]]},
+{pt:3,h:'Tamanho e páginas',s:'Agora, como você quer o seu site.',c:()=>[
+ ['g','tam','Tamanho do site*',,[['Essencial','Páginas mais curtas, com o principal de cada área'],['Completo','Páginas com mais conteúdo: serviços explicados, dúvidas e documentos de cada área']]],
+ ['g','pags','Outras páginas',,[['O escritório','Sua história, sua formação e a equipe'],['Perguntas frequentes','As dúvidas que os clientes mais têm'],['Contato','WhatsApp, telefone, e-mail, mapa e horário'],['Blog','Textos sobre as suas áreas']],1],
+ ['n',`O site fica com cerca de <b>${conta()} páginas</b>, contando a inicial${S.areas.length?` e as suas ${S.areas.length===1?'1 área':S.areas.length+' áreas'}`:''}.`],
+ ['t','outrap','Quer alguma outra página?','Escreva qual'],
+ ['r','temdom','Já tem domínio?*','É o endereço do site, como seunome.com.br',['Sim','Não']],
+ ...(S.temdom==='Sim'?[['t','dom','Qual é o domínio?*']]:S.temdom==='Não'?[['n','Sem problema. Nós vemos quais endereços estão livres e te mandamos as opções no WhatsApp.']]:[])]},
+{pt:3,h:'Página inicial',s:'Já vem tudo marcado. Desmarque só o que você não quer.',c:()=>[
+ ['g','home','Partes da página inicial',,[['Qual é o seu caso?','A pessoa escolhe a situação dela e cai no seu WhatsApp'],['Áreas de atuação','Quadros com foto de cada área'],['Sobre você','Sua foto, sua formação e um resumo'],...(nsoc()?[['Equipe','Foto e nome de cada advogado']]:[]),['Números do escritório','Ano em que começou, áreas e cidades atendidas'],['Como funciona','As etapas, do primeiro contato até o atendimento'],['Perguntas frequentes','As dúvidas que você informou'],['Mapa e onde atende','Endereço, horário e as cidades'],['Avaliações do Google','Botão que leva para as suas avaliações']],1],
+ ['r','capa','O que aparece na capa*',,['Minha foto','A logo','Imagem ligada à área','Sem preferência']],
+]},
+{pt:3,h:'Visual',s:'Toque no que mais parece com o que você quer.',c:()=>[
+ ['v','efeitos','Efeitos e movimentos*',,[['Discreto','Quase parado','f1'],['Equilibrado','Movimento leve','f2'],['Bastante 3D','Peças que giram','f3']]],
+ ['v','fundo','Fundo*',,[['Claro','','claro'],['Escuro','','escuro'],['Sem preferência','','tanto']]],
+ ['v','estilo','Estilo*',,[['Clássico','Sóbrio','classico'],['Moderno','Atual','moderno'],['Sem preferência','','tanto']]],
+ ['r','cores','Cores*',,['Seguir as cores da logo','Outras cores','Sem preferência']],...(S.cores==='Outras cores'?[['t','quais','Quais cores?*']]:[]),
+ ['t','ref','Site de que você gosta','Cole o link, se tiver'],
+ ['a','nao','O que você não quer no site?'],['a','mais','Mais alguma coisa?']]},
+{pt:7,h:'Confira antes de enviar',s:'Se algo estiver errado, toque em Alterar.'},
+{pt:10}];
+const conta=()=>1+S.areas.length+S.pags.length+(cheio('outrap')?1:0);
+const iRev=T.findIndex(t=>t.pt===7),iFim=T.length-1;
+
+const campo=c=>{const[t,id,r,a,x]=c;if(t==='d')return`<div class="d">${id.map(campo).join('')}</div>`;if(t==='s')return servs();if(t==='h')return`<div class="gr"><h3>${esc(id)}</h3></div>`;if(t==='n')return`<div class="nota">${id}</div>`;
+ const ob=r.endsWith('*'),rot=esc(r.replace('*',''))+(ob?'':t==='t'||t==='a'?' <small>(opcional)</small>':'')+(a?`<br><small>${esc(a)}</small>`:''),v=S[id]??'';
+ if(t==='t')return`<div class="c" data-c="${id}" ${ob?'data-ob':''}><label for="${id}">${rot}</label><input id="${id}" data-k="${id}" type="${x?.ty||'text'}" ${x?.im?`inputmode="${x.im}"`:''} ${x?.ac?`autocomplete="${x.ac}"`:''} value="${esc(v)}"></div>`;
+ if(t==='a')return`<div class="c" data-c="${id}"><label for="${id}">${rot}</label><textarea id="${id}" data-k="${id}">${esc(v)}</textarea></div>`;
+ const g=t==='g',vi=t==='v',mult=t==='m'||t==='m3'||t==='x'||(g&&c[5]);
+ const os=(t==='x'?[...new Set([...a,...S[id]])]:x).map((o,i)=>{const[n,d,mi]=Array.isArray(o)?o:[o],on=mult?(S[id]||[]).includes(n):v===n;
+  return`<label class="op"><input type="${mult?'checkbox':'radio'}" name="${id}" id="${id}-${i}" data-${mult?'m':'r'}="${id}" ${t==='m3'?'data-x3':''} value="${esc(n)}" ${on?'checked':''}><span>${vi?`<i class="mi ${mi}" aria-hidden="true"><i class="a"></i><i class="b"><u></u><u></u></i><i class="q"><i></i><i></i><i></i></i></i>`:''}<b style="font-weight:${g?600:500}">${esc(n)}${d?`<em>${esc(d)}</em>`:''}</b></span></label>`}).join('');
+ return`<fieldset class="c" data-c="${id}" ${ob?'data-ob':''}><legend>${t==='x'?esc(r.replace('*','')):rot}</legend><div class="${vi?'vis':`ops ${g?'g':''}`}">${os}</div>${t==='x'?mais(id,'Outra área'):''}</fieldset>`};
+const mais=(id,ph)=>`<div class="add"><input type="text" id="n-${id}" aria-label="${ph}" placeholder="${ph}" data-n="${id}"><button type="button" data-a="${id}">Adicionar</button></div>`;
+const servs=()=>{const L=lista(),pad=new Set(S.areas.flatMap(a=>L[a]||[]));
+ const ck=(s,i,k)=>`<label class="op"><input type="checkbox" id="s-${k}-${i}" data-m="serv" value="${esc(s)}" ${S.serv.includes(s)?'checked':''}><span>${esc(s)}</span></label>`;
+ return`<div data-c="serv" data-ob>`+S.areas.filter(a=>L[a]).map((a,k)=>{const l=L[a],tudo=(S.vm||[]).includes(a)||l.slice(8).some(x=>S.serv.includes(x)),v=tudo?l:l.slice(0,8);
+  return`<div class="gr"><h3>${esc(a)}</h3><div class="ops">${v.map((s,i)=>ck(s,i,k)).join('')}</div>${tudo||l.length<=8?'':`<button type="button" class="vm" data-vm="${esc(a)}">Ver mais ${l.length-8} serviços</button>`}</div>`}).join('')+
+ `<div class="gr c"><h3>Outros serviços</h3><div class="ops">${S.serv.filter(s=>!pad.has(s)).map((s,i)=>ck(s,i,'o')).join('')}</div>${mais('serv','Escreva um serviço')}</div></div>`};
+
+const cheio=k=>Array.isArray(S[k])?S[k].length>0:!!String(S[k]??'').trim();
+const visto=t=>!t.se||t.se();
+const plano=t=>t.c?t.c().flatMap(c=>c[0]==='d'?c[1]:[c]).filter(c=>!['h','n'].includes(c[0])):[];
+const falta=t=>!visto(t)?[]:plano(t).filter(c=>c[0]==='s'?!cheio('serv'):c[2].endsWith('*')&&!cheio(c[1])).map(c=>c[0]==='s'?'serv':c[1]);
+const PARES=[['abre','fecha'],['sexa','sexf'],['saba','sabf'],['doma','domf']];
+const hruim=t=>plano(t).filter(c=>PARES.some(([a,b])=>b===c[1]&&S[a]&&S[b]&&S[b]<=S[a])).map(c=>c[1]);
+const faltaP=p=>T.some(t=>t.pt===p&&falta(t).length);
+const f=x=>typeof x==='function'?x():x;
+let fila=0,indo=false,denovo=false;
+const guarda=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}};
+const pacote=()=>{const{tipo,...d}=S,A=lista(),u=new Set(),sa=S.areas.map(a=>{const l=S.serv.filter(x=>(A[a]||[]).includes(x));l.forEach(x=>u.add(x));return[a,l]}).filter(x=>x[1].length),o=S.serv.filter(x=>!u.has(x));if(o.length)sa.push(['Outros',o]);return{...d,servArea:sa}};
+const sit=t=>{const e=$('salvo');if(e)e.textContent=t};
+const FIXO='Salvo sozinho. Pode parar e continuar depois pelo mesmo link.';
+async function manda(enviar){const q=await fetch('/api/formulario',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({c:COD,dados:pacote(),enviar:!!enviar})});if(!q.ok)throw Object.assign(new Error(q.status),{st:q.status});return q.json()}
+async function sobe(){clearTimeout(fila);if(indo){denovo=true;return}indo=true;try{await manda();sit(FIXO)}catch{sit('Sem internet agora. Está guardado neste aparelho e salva quando voltar.');fila=setTimeout(sobe,15000)}finally{indo=false;if(denovo){denovo=false;sobe()}}}
+const save=()=>{S.ts=Date.now();guarda();clearTimeout(fila);fila=setTimeout(sobe,1500)};
+addEventListener('online',sobe);addEventListener('pagehide',()=>{if(S.ts)try{navigator.sendBeacon('/api/formulario',new Blob([JSON.stringify({c:COD,dados:pacote()})],{type:'application/json'}))}catch{}});
+const enviado=()=>!!S.env&&![0,1,2,3].some(faltaP);
+const passo=(d)=>{let n=S.p+d;while(T[n]?.se&&!T[n].se())n+=d;S.p=Math.max(0,Math.min(T.length-1,n));S.max=Math.max(S.max||0,S.p);save();tela(1)};
+
+const PN=['Seus dados','Áreas e serviços','Google','Como quer o site'];
+function prog(){$('prog').innerHTML=PN.map((n,i)=>{const ts=T.map((t,k)=>[t,k]).filter(([t])=>t.pt===i&&visto(t));if(!ts.length)return'';const q=ts.filter(([,k])=>k<S.p).length/ts.length*100;return`<button data-ir="${ts[0][1]}" ${ts[0][1]>(S.max||0)?'disabled':''}><i><u style="width:${q}%"></u></i>${n}</button>`}).join('');
+ $('ola').textContent=cheio('empresa')?S.empresa:'Vamos montar o seu site'}
+const val=c=>c[0]==='s'?S.serv.join(', '):Array.isArray(S[c[1]])?S[c[1]].join(', '):S[c[1]]||'';
+const revisa=()=>T.map((t,k)=>[t,k]).filter(([t])=>t.pt<4&&visto(t)).map(([t,k])=>`<section class="rev"><h3>${esc(t.h)}<button data-ir="${k}" aria-label="Alterar ${esc(t.h)}">Alterar</button></h3><dl>${plano(t).filter(c=>val(c)).map(c=>`<div><dt>${esc(c[0]==='s'?'Serviços':/^s\d/.test(c[1])?(S['s'+c[1][1]+'nome']||'')+': '+c[2].replace('*',''):c[2].replace('*',''))}</dt><dd>${esc(val(c))}</dd></div>`).join('')}</dl></section>`).join('');
+function tela(rola){const t=T[S.p];let h;
+ if(t.pt===7)h=`<h2>${esc(t.h)}</h2><p class="sub">${esc(t.s)}</p>${revisa()}`;
+ else if(t.pt===10)h=`<div class="bom"><h2>Recebemos tudo, obrigado</h2><p>Se ainda não mandou a logo e as suas fotos, envie na nossa conversa do WhatsApp.</p><p>Quando a primeira versão do site ficar pronta, nós te avisamos por lá.</p><a class="bt" href="https://wa.me/5511988472360" target="_blank" rel="noopener">Abrir o WhatsApp</a><button class="bt v" data-ir="${iRev}">Revisar minhas respostas</button></div>`;
+ else h=`<h2>${esc(f(t.h))}</h2><p class="sub">${esc(f(t.s))}</p>${t.c().map(campo).join('')}<p id="salvo">Salvo sozinho. Pode parar e continuar depois pelo mesmo link.</p>`;
+ $('tela').innerHTML=h;$('pe').hidden=t.pt>8;$('volta').hidden=S.p===0;$('vai').textContent=S.p===iRev?'Enviar meus dados':'Continuar';prog();
+ if(rola){scrollTo(0,0);$('tela').focus({preventScroll:true})}}
+const refaz=id=>{const y=scrollY;tela();scrollTo(0,y);$(id)?.focus({preventScroll:true})};
+
+$('cli').addEventListener('input',e=>{const k=e.target.dataset.k;if(k){S[k]=e.target.value;save();e.target.closest('.c').classList.remove('e');e.target.closest('.c').querySelector('.msg')?.remove();if(k==='empresa')prog();if(k==='cep')cep(e.target)}});
+$('cli').addEventListener('change',e=>{const d=e.target.dataset,v=e.target.value;
+ if(d.r){S[d.r]=v;save();refaz(e.target.id)}
+ if(d.m){let l=S[d.m]||[];if(e.target.checked){if('x3'in d&&l.length>2){e.target.checked=false;return}l=[...l,v]}else l=l.filter(x=>x!==v);S[d.m]=l;if(d.m==='onde'||d.m==='pags'){save();return refaz(e.target.id)}
+  if(d.m==='areas')S.dest=S.dest.filter(x=>l.includes(x)),S.serv=S.serv.filter(s=>e.target.checked||!(lista()[v]||[]).includes(s));save();e.target.closest('[data-c]')?.querySelector(':scope>.msg')?.remove()}});
+let ultCep='';
+async function cep(i){const n=i.value.replace(/\D/g,'');if(n.length!==8||n===ultCep)return;ultCep=n;const cx=i.closest('.c');cx.querySelector('.aju')?.remove();const p=document.createElement('p');p.className='aju';p.setAttribute('role','status');p.textContent='Buscando o endereço...';cx.append(p);
+ try{let j;try{j=await(await fetch(`https://viacep.com.br/ws/${n}/json/`)).json();if(j.erro)throw 0}catch{const q=await fetch(`https://brasilapi.com.br/api/cep/v1/${n}`);if(!q.ok)throw 0;const k=await q.json();j={logradouro:k.street,bairro:k.neighborhood,localidade:k.city,uf:k.state}}for(const[k,v]of[['rua',j.logradouro],['bairro',j.bairro],['cidade',j.localidade],['uf',j.uf]])if(v){S[k]=v;const e=$(k);if(e){e.value=v;const c=e.closest('.c');c.classList.remove('e');c.querySelector('.msg')?.remove()}}save();p.textContent='Endereço encontrado. Falta só o número.';$('num')?.focus()}
+ catch{p.textContent=TESTE?'Só no modelo de teste: a busca do CEP está bloqueada. Preencha abaixo para continuar.':'Não achei esse CEP. Preencha o endereço abaixo.'}}
+const add=id=>{const i=$('n-'+id),v=i.value.trim();if(!v)return;if(!S[id].includes(v))S[id]=[...S[id],v];save();refaz('n-'+id)};
+$('cli').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.n){e.preventDefault();add(e.target.dataset.n)}});
+$('cli').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.a)add(d.a);else if(d.vm){S.vm=[...(S.vm||[]),d.vm];save();const y=scrollY;tela();scrollTo(0,y)}else if(d.ir!==undefined){S.p=+d.ir;save();tela(1)}else if('vai'in d)passo(1);else if('fim'in d){S.p=S.max=iFim;save();tela(1)}});
+async function envia(){const b=$('vai');clearTimeout(fila);b.disabled=true;b.textContent='Enviando...';$('erro')?.remove();
+ try{while(indo)await new Promise(z=>setTimeout(z,200));clearTimeout(fila);S.ts=Date.now();S.env=true;await manda(true);b.disabled=false;S.p=S.max=iFim;save();tela(1)}
+ catch(e){S.env=false;b.disabled=false;b.textContent='Enviar meus dados';$('tela').insertAdjacentHTML('beforeend',`<p class="msg" id="erro" role="alert">${e.st===422?'Ainda falta responder alguma pergunta. Confira os itens acima.':'Não consegui enviar agora. Suas respostas estão guardadas. Tente de novo em alguns segundos.'}</p>`);$('erro').scrollIntoView({block:'center'})}}
+$('volta').onclick=()=>passo(-1);
+$('vai').onclick=()=>{document.querySelectorAll('[data-n]').forEach(i=>{const v=i.value.trim();if(v&&!S[i.dataset.n].includes(v))S[i.dataset.n]=[...S[i.dataset.n],v]});
+ if(S.p===iRev){const k=T.findIndex(t=>t.pt<4&&(falta(t).length||hruim(t).length));if(k<0){return envia()}S.p=k;}
+ const hr=hruim(T[S.p]),x=[...falta(T[S.p]),...hr];if(!x.length)return passo(1);
+ tela();x.forEach(k=>{const c=document.querySelector(`[data-c="${k}"]`);if(c){c.classList.add('e');c.insertAdjacentHTML('beforeend',`<p class="msg">${hr.includes(k)?'Tem que ser depois da hora que abre':k==='onde'?'Marque pelo menos uma':['areas','serv'].includes(k)?'Marque ou escreva pelo menos um':c.tagName==='FIELDSET'?'Escolha uma opção':'Preencha este campo'}</p>`)}});
+ const c=document.querySelector('.e');c?.scrollIntoView({block:'center'});c?.querySelector('input')?.focus({preventScroll:true})};
+
+(async()=>{let g=null,j=null;try{g=JSON.parse(localStorage.getItem(K))}catch{}
+ const erro=t=>{$('carrega').textContent=t};
+ for(let i=0;i<3&&!j;i++){try{const q=await fetch('/api/formulario?c='+encodeURIComponent(COD),{cache:'no-store'});if(q.status===404)return erro('Este link não vale mais. Peça um novo na nossa conversa do WhatsApp.');if(q.status===429)return erro('Muitas tentativas. Espere 15 minutos e abra o link de novo.');if(q.ok)j=await q.json()}catch{}if(!j)await new Promise(z=>setTimeout(z,1200))}
+ if(!j)return erro('Não consegui abrir agora. Confira a internet e abra o link de novo.');
+ // Vale o que foi mexido por último, neste aparelho ou em outro.
+ const d=j.dados,m=g&&(!d||(g.ts||0)>(d.ts||0))?g:d;S={...ini(),...(m||{}),tipo:j.tipo,env:j.enviado};delete S.servArea;
+ for(const k of['areas','serv','dest','home','pags'])if(!Array.isArray(S[k]))S[k]=ini()[k];
+ if(!(S.p>=0&&S.p<T.length)||!visto(T[S.p]))S.p=0;if(S.p===iFim&&!j.enviado)S.p=iRev;if(S.p>=iRev&&!j.enviado){const k=T.findIndex(t=>t.pt<4&&falta(t).length);if(k>=0)S.p=k}
+ $('carrega').remove();$('cli').hidden=false;tela();if(m===g&&g)sobe()})();
+}</script></body></html>
