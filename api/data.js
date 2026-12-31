@@ -3,7 +3,7 @@
 import { banco, PREFIXO, temAcesso, marca, trocaSe } from './_banco.js';
 
 const CHAVE = /^[\w:.-]{1,100}$/;
-const RESERVADA = /^(?:(?:copia|tentativas|comissao|robo|form|claude|site|siterun|mat):|form_idx$)/;
+const RESERVADA = /^(?:(?:copia|tentativas|comissao|robo|form|claude|site|siterun|mat|plano|dom):|form_idx$)/;
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -12,7 +12,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const key = String(req.query.key || '');
       if (!CHAVE.test(key)) return res.status(400).json({ error: 'Parametro key invalido.' });
-      if (/^(claude|siterun):/.test(key)) return res.status(400).json({ error: 'Parametro key invalido.' });
+      if (/^(claude|siterun|plano):/.test(key)) return res.status(400).json({ error: 'Parametro key invalido.' });
       const c = await banco();
       return res.status(200).json({ value: await c.get(PREFIXO + key) });
     }

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f131c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Plano do dia">
+<title>Plano do dia · ES</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f131c'/%3E%3Cpath d='M18 33l10 10 19-22' fill='none' stroke='%23e0ab4f' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0f131c;--card:#181d29;--card2:#1f2533;--line:#2a3142;--txt:#eef1f6;--mut:#9aa5b8;--gold:#e0ab4f;--red:#ff6b74;--green:#4fd093;--blue:#6aa8ff;color-scheme:dark}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(28px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto;padding:0 14px}
+header{padding:18px 2px 6px}header small{color:var(--gold);font-weight:700;letter-spacing:.08em;font-size:12px}
+h1{font-size:27px;line-height:1.15;margin:4px 0 2px}header p{margin:0;color:var(--mut)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}
+.num{border-radius:14px;padding:10px 12px;background:var(--card)}.num b{display:block;font-size:28px;line-height:1.1}.num span{font-size:13px;color:var(--mut)}
+.num.r b{color:var(--red)}.num.g b{color:var(--gold)}.num.b b{color:var(--blue)}.num.v b{color:var(--green)}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:24px 2px 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 0 12px;overflow:hidden}
+.card.atr{border-color:#6b2e36}
+summary{list-style:none;display:flex;gap:12px;align-items:center;padding:14px;cursor:pointer}summary::-webkit-details-marker{display:none}
+.n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--gold);color:#1b1408}.atr .n{background:var(--red);color:#2a0a0d}
+.tt{flex:1;min-width:0}.tt b{display:block;font-size:17px;line-height:1.25;overflow-wrap:anywhere}.tt span{color:var(--mut);font-size:14px}
+.pill{flex:none;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:99px;background:#3a2f18;color:var(--gold);white-space:nowrap}.atr .pill{background:#44202a;color:var(--red)}
+.in{padding:0 14px 14px}
+.lb{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:14px 0 6px;font-weight:700}
+.ps{display:flex;gap:12px;align-items:flex-start;padding:11px 12px;border-radius:12px;background:var(--card2);margin:0 0 6px;cursor:pointer;min-height:48px}
+.ps input{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #5a6479;margin:0;display:grid;place-items:center}
+.ps input:checked{background:var(--green);border-color:var(--green)}.ps input:checked::after{content:"";width:6px;height:11px;border:solid #0c2a1c;border-width:0 3px 3px 0;transform:rotate(45deg) translateY(-1px)}
+.ps input:checked+span{color:var(--mut);text-decoration:line-through}
+.ln{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:#1d3355;color:#dbe9ff;text-decoration:none;font-weight:600;margin:0 0 6px;min-height:48px}.ln::after{content:"›";font-size:22px;line-height:1}
+.fa{padding:10px 12px;border-radius:12px;background:#3a2f18;color:#ffd58a;margin:0 0 6px}.fa.ok{background:#16301f;color:#a9ecc7}
+.bt{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-weight:800;font-size:17px;background:var(--green);color:#082316;margin-top:14px;cursor:pointer;min-height:52px}
+.bt[disabled]{opacity:.55}.b2{background:var(--card2);color:var(--txt);border:1px solid var(--line);font-weight:700;font-size:15px;padding:12px;min-height:48px;margin-top:8px}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.es{padding:14px}.es .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.es b{font-size:17px}.es .d{font-weight:700;font-size:14px;white-space:nowrap}.es p{margin:2px 0 0;color:var(--mut)}
+.msg{background:var(--card2);border-radius:12px;padding:12px;margin-top:12px;font-size:15px;white-space:pre-wrap}
+.ft{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--line)}.ft:first-child{border:0}.ft s{color:var(--mut)}.ft button{background:none;border:0;color:var(--gold);font:inherit;font-weight:700;padding:8px;min-height:44px}
+.sem{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(118px,1fr);gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity}
+.dia{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;scroll-snap-align:start;min-height:112px}.dia h3{margin:0;font-size:17px}.dia small{color:var(--mut)}
+.chip{background:#1d3355;border-radius:10px;padding:7px 8px;margin-top:6px;font-size:13px;line-height:1.25}.chip b{display:block;overflow-wrap:anywhere}.chip.pz{background:#44202a}
+.vz{color:var(--mut);padding:14px}
+#aviso{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:692px;margin:0 auto;background:#eef1f6;color:#10141e;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;box-shadow:0 10px 30px #0009}
+#aviso[hidden]{display:none}#aviso button{background:none;border:0;font:inherit;font-weight:800;color:#0b57b8;padding:8px;min-height:44px}
+#at{color:var(--mut);font-size:13px;text-align:center;margin-top:22px}#at button{background:none;border:0;color:var(--gold);font:inherit;font-weight:700;padding:10px;min-height:44px}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
+</style></head><body><main>
+<header><small>ES SOLUÇÕES DIGITAIS · PLANO DO DIA</small><h1 id="tit">Abrindo...</h1><p id="sub"></p></header>
+<div id="app" aria-live="polite"></div>
+<p id="at" hidden><span id="hora"></span> · <button id="atual" type="button">Atualizar</button></p>
+</main><div id="aviso" role="status" hidden><span id="avt"></span><button id="avb" type="button">Desfazer</button></div>
+<script>
+const COD=location.pathname.split('/').pop(),$=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pl=(n,a,b)=>n+' '+(n===1?a:b),dd=n=>pl(n,'dia','dias'),ddmm=d=>d.slice(8)+'/'+d.slice(5,7),DS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'],MS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const dsem=d=>DS[new Date(d+'T12:00:00Z').getUTCDay()],hm=m=>m>=60?Math.floor(m/60)+'h'+(m%60?String(m%60).padStart(2,'0'):''):m+' min';
+const quando=t=>t.faltam==null?'sem prazo':t.faltam<0?'prazo venceu há '+dd(-t.faltam):t.faltam===0?'entrega hoje':t.faltam===1?'entrega amanhã':'entrega em '+dd(t.faltam);
+const sauda=()=>{const h=new Date().getHours();return h<12?'Bom dia':h<18?'Boa tarde':'Boa noite'};
+let P=null,indo=false,aberto=new Set(),tAviso=0;
+const KM=()=>'plano-passos-'+(P?.hoje||''),passos=()=>{try{return JSON.parse(localStorage.getItem(KM()))||{}}catch{return{}}},guarda=o=>{try{localStorage.setItem(KM(),JSON.stringify(o));for(const k of Object.keys(localStorage))if(k.startsWith('plano-passos-')&&k!==KM())localStorage.removeItem(k)}catch{}};
+async function pede(corpo){const q=await fetch('/api/plano'+(corpo?'':'?k='+encodeURIComponent(COD)),corpo?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:COD,...corpo})}:{cache:'no-store'});const j=await q.json().catch(()=>({}));if(!q.ok)throw Object.assign(new Error(j.error||'erro'),{st:q.status});return j.plano}
+function erro(e){$('tit').textContent=e.st===404?'Este link não vale mais':e.st===429?'Muitas tentativas':'Não consegui abrir agora';$('sub').textContent=e.st===404?'Peça o link novo no grupo, escrevendo: fazer hoje.':e.st===429?'Espere 15 minutos e abra de novo.':'Confira a internet e toque em Atualizar.';$('at').hidden=false}
+async function carrega(){if(indo)return;indo=true;try{P=await pede();desenha()}catch(e){if(!P)erro(e)}finally{indo=false}}
+function aviso(t,desfaz){clearTimeout(tAviso);$('avt').textContent=t;$('avb').hidden=!desfaz;$('avb').onclick=desfaz||null;$('aviso').hidden=false;tAviso=setTimeout(()=>{$('aviso').hidden=true},desfaz?7000:3500)}
+async function marca(corpo,texto,volta){try{P=await pede(corpo);desenha();aviso(texto,volta?()=>marca(volta,'Desfeito.'):null)}catch(e){aviso(e.st?e.message:'Sem internet. Não marquei.')}}
+function tarefa(t,i){const m=passos(),ab=aberto.has(t.id+t.k)||(!aberto.size&&i===0);
+ return`<details class="card ${t.atraso?'atr':''}" data-t="${esc(t.id+t.k)}" ${ab?'open':''}><summary><span class="n">${t.n}</span><span class="tt"><b>${esc(t.tarefa)}</b><span>${esc(t.cliente)} · ${esc(quando(t))}${t.min?' · uns '+hm(t.min):''}</span></span><span class="pill">${t.atraso?'atrasada '+dd(t.atraso):'hoje'}</span></summary><div class="in">
+ <div class="lb">Passo a passo</div>${t.passos.map((p,k)=>`<label class="ps"><input type="checkbox" data-p="${esc(t.id+'|'+t.k+'|'+k)}" ${m[t.id+'|'+t.k+'|'+k]?'checked':''}><span>${esc(p)}</span></label>`).join('')}
+ ${t.links.length?`<div class="lb">Onde fazer</div>${t.links.map(([r,u])=>`<a class="ln" href="${esc(u)}" target="_blank" rel="noopener">${esc(r)}</a>`).join('')}`:''}
+ ${t.falta.length||t.dominio?`<div class="lb">Do cliente</div>${t.falta.map(x=>`<div class="fa">Falta ${esc(x)}</div>`).join('')}${t.dominio?`<div class="fa ok">Domínio escolhido: ${esc(t.dominio)}</div>`:''}`:''}
+ <button class="bt" type="button" data-feito="${esc(t.id)}" data-k="${esc(t.k)}" data-n="${esc(t.cliente)}">✓ Marcar como feito</button></div></details>`}
+function espera(x){const cor=x.dias>=3?'var(--red)':x.dias?'var(--gold)':'var(--mut)',msg=x.msg?sauda()+'! '+x.msg:'';
+ return`<div class="card es"><div class="top"><b>${esc(x.cliente)}</b><span class="d" style="color:${cor}">${x.dias?'há '+dd(x.dias):'desde hoje'}</span></div><p>falta ${esc(x.oQue)}</p>
+ ${msg?`<div class="msg">${esc(msg)}</div><button class="bt b2" type="button" data-copia="${esc(msg)}">Copiar mensagem</button>`:''}
+ ${x.k==='aprovacao'?`<div class="dois"><button class="bt b2" type="button" data-pediu="${esc(x.id)}" data-n="${esc(x.cliente)}">Pediu ajustes</button><button class="bt b2" type="button" data-feito="${esc(x.id)}" data-k="aprovacao" data-n="${esc(x.cliente)}">✓ Aprovou</button></div>`:x.k==='pagamento'?`<p style="margin-top:10px">Quando pagar, escreva no grupo: <b style="font-size:15px">${esc(x.cliente)} pagou</b></p>`:''}</div>`}
+function desenha(){const T=P.tarefas,E=P.espera,F=P.feitas||[],d=P.hoje;
+ $('tit').textContent=T.length===1?'Hoje é 1 tarefa':T.length?'Hoje são '+T.length+' tarefas':F.length?'Tudo feito por hoje':'Hoje não tem tarefa sua';
+ $('sub').textContent=dsem(d)[0].toUpperCase()+dsem(d).slice(1)+', '+Number(d.slice(8))+' de '+MS[+d.slice(5,7)-1]+(P.minutos&&!P.semTempo?' · uns '+hm(P.minutos)+' de trabalho':'');
+ $('app').innerHTML=`<div class="nums"><div class="num ${P.atrasadas?'r':'g'}"><b>${T.length}</b><span>${P.atrasadas?pl(P.atrasadas,'atrasada','atrasadas'):'para fazer'}</span></div><div class="num v"><b>${F.length}</b><span>${F.length===1?'feita hoje':'feitas hoje'}</span></div><div class="num b"><b>${E.length}</b><span>com o cliente</span></div></div>
+ <h2>Nesta ordem</h2>${T.map(tarefa).join('')||`<div class="card vz">${E.length?'Nada seu para hoje. O que falta está com os clientes.':'Nada para fazer hoje.'}</div>`}
+ ${E.length?`<h2>Esperando o cliente</h2>${E.map(espera).join('')}`:''}
+ ${F.length?`<h2>Feito hoje</h2><div class="card">${F.map(x=>`<div class="ft"><s>${esc(x.cliente)}: ${esc(x.tarefa)}</s><button type="button" data-desfaz="${esc(x.id)}" data-k="${esc(x.k)}">Desfazer</button></div>`).join('')}</div>`:''}
+ <h2>Os próximos 6 dias</h2><div class="sem">${P.semana.map(s=>`<div class="dia"><h3>${ddmm(s.d)}</h3><small>${dsem(s.d)}</small>${s.itens.map(t=>`<div class="chip ${t.prazo?'pz':''}"><b>${esc(t.cliente)}</b>${esc(t.curto)}</div>`).join('')||'<div class="vz" style="padding:10px 0 0">livre</div>'}</div>`).join('')}</div>`;
+ $('hora').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});$('at').hidden=false}
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.t;if(k){if(!aberto.size)document.querySelectorAll('details[open]').forEach(x=>aberto.add(x.dataset.t));e.target.open?aberto.add(k):aberto.delete(k);if(!aberto.size)aberto.add('-')}},true);
+document.addEventListener('change',e=>{const k=e.target.dataset.p;if(k){const m=passos();if(e.target.checked)m[k]=1;else delete m[k];guarda(m)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.copia){let ok=false;try{await navigator.clipboard.writeText(d.copia);ok=true}catch{const a=document.createElement('textarea');a.value=d.copia;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}return aviso(ok?'Mensagem copiada.':'Não consegui copiar. Segure o dedo no texto.')}
+ if(d.feito||d.pediu||d.desfaz){b.disabled=true;if(d.feito)await marca({id:d.feito,etapa:d.k},d.k==='aprovacao'?d.n+' aprovou.':'Marcado como feito.',{id:d.feito,etapa:d.k,acao:'desfaz'});else if(d.pediu)await marca({id:d.pediu,acao:'pediu'},d.n+' pediu ajustes. Entrou na sua lista.');else await marca({id:d.desfaz,etapa:d.k,acao:'desfaz'},'Desfeito.');b.disabled=false}});
+$('atual').onclick=carrega;document.addEventListener('visibilitychange',()=>{if(!document.hidden)carrega()});setInterval(()=>{if(!document.hidden)carrega()},90000);carrega();
+</script></body></html>

@@ -1,4 +1,48 @@
 {
-  "rewrites": [{ "source": "/f/:codigo", "destination": "/formulario.html" }],
-  "headers": [{ "source": "/f/:codigo", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }, { "key": "Referrer-Policy", "value": "no-referrer" }, { "key": "Cache-Control", "value": "no-store" }] }]
+  "rewrites": [
+    {
+      "source": "/f/:codigo",
+      "destination": "/formulario.html"
+    },
+    {
+      "source": "/hoje/:codigo",
+      "destination": "/plano.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/f/:codigo",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/hoje/:codigo",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ]
 }

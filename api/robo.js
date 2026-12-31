@@ -5,6 +5,7 @@ import { banco, PREFIXO, trocaSe } from './_banco.js';
 import { sincronizar } from './comissao.js';
 import { regra, firmeza, valida, executar, completa, AJUDA } from '../lib/robo.js';
 import { relatorio } from '../lib/relatorio.js';
+import { linkPlano, codigoPlano } from '../lib/plano.js';
 import { entender } from '../lib/frase-venda.js';
 import { codigoDoProjeto, linkDe, tipoDe, lerForm, pegarAvisos, avisosFeitos } from '../lib/formulario.js';
 import { lerMeta, planoDo, fraseMeta, paraRelatorio } from '../lib/metas.js';
@@ -114,6 +115,7 @@ export default async function handler(req, res) {
         if (pediu) resposta = resposta.replace(`{{form:${pid}}}`, t);
         else if (p && tipoDe(p) && p.ramo !== 'contabilidade') resposta += '\nFormulário para mandar ao cliente: ' + t;
       }
+      if (o.plano) resposta = resposta.replace('{{plano}}', q.simular ? '(link do plano)' : linkPlano(await codigoPlano(c)));
       if (q.simular) return res.status(200).json({ ok: true, simulado: true, acoes, pdf: o.pdf, resposta });
       const temUndo = o.undo.tx.length || o.undo.proj.length || o.undo.logs.length || o.undo.pag.length;
       if (temUndo && !o.cancelou) est.hist = [...(est.hist || []), { ...o.undo, em: agora }].slice(-15);
