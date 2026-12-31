@@ -7,6 +7,16 @@
     {
       "source": "/hoje/:codigo",
       "destination": "/plano.html"
+    },
+    {
+      "source": "/:codigo([a-z0-9]+(?:-[a-z0-9]+)*-[a-z2-9]{8}|[A-Za-z0-9_-]{20,40})",
+      "has": [
+        {
+          "type": "host",
+          "value": "formulario.essolucoesdigitais.com.br"
+        }
+      ],
+      "destination": "/formulario.html"
     }
   ],
   "headers": [
@@ -29,6 +39,29 @@
     },
     {
       "source": "/hoje/:codigo",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/:codigo",
+      "has": [
+        {
+          "type": "host",
+          "value": "formulario.essolucoesdigitais.com.br"
+        }
+      ],
       "headers": [
         {
           "key": "X-Robots-Tag",
