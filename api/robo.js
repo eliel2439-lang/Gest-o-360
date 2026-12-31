@@ -88,8 +88,12 @@ export default async function handler(req, res) {
       const est = JSON.parse(JSON.stringify(estado));
       if (est.pend && agora - est.pend.em > 24 * 36e5) est.pend = null;
 
+      // Painel do dia: o Claude le primeiro (fala ditada, com erro, varios assuntos de uma vez). As regras ficam de reserva.
+      const ctxIA = () => ({ hoje, clientes: db.projects.filter(p => p.status !== 'complete').slice(-60).map(p => p.client || p.name), devendo: [...new Set(tx.filter(t => t.tipo === 'Entrada' && !t.pago).map(t => t.clienteFornecedor))].slice(0, 60), categorias: [...new Set(tx.filter(t => t.tipo === 'Saída').map(t => t.categoriaFinanceira).filter(Boolean))].slice(0, 30), pergunta: est.pend ? est.pend.acao : null });
+      if (q.forcaIA && !Array.isArray(q.acoes) && !est.pend) return res.status(200).json({ ok: true, ia: { ...ctxIA(), forcada: true } });
       let acoes = null, larga = '';
-      const r = regra(texto, { vends, hoje, venda: t => entender(t, ['Eliel', ...vends]) });
+      if (q.forcaIA && Array.isArray(q.acoes) && !est.pend) { const v = q.acoes.slice(0, 8).map(a => valida(a, hoje)).filter(Boolean); if (v.length) acoes = v; }
+      const r = acoes ? null : regra(texto, { vends, hoje, venda: t => entender(t, ['Eliel', ...vends]) });
       if (est.pend) {
         const x = completa(est.pend, texto, { vends, hoje, proprio: !!r });
         if (x?.larga) { est.pend = null; est.feitos[id] = { t: agora, r: 'Certo, deixei de lado.' }; if (!q.simular) await c.set(K.est, JSON.stringify(est)); return res.status(200).json({ ok: true, resposta: 'Certo, deixei de lado.' }); }
