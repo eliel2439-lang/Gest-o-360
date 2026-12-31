@@ -2,6 +2,7 @@
 import { banco, PREFIXO, temAcesso, trocaSe } from './_banco.js';
 import { K, linkDe, tipoDe, limpa, faltando, textoDados, codigoDoProjeto, lerForm, projetoDe, recebeu, avisar, fraseAviso } from '../lib/formulario.js';
 import { sincronizar } from './comissao.js';
+import { comecar, frase } from '../lib/site.js';
 
 const ipDe = req => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '?').split(',')[0].trim();
 async function conta(c, k, seg) { const n = await c.incr(k); if (n === 1) await c.expire(k, seg); return n; }
@@ -44,7 +45,10 @@ export default async function handler(req, res) {
         // Se algo falhar daqui para a frente, desfaz o "enviado" para o cliente poder tentar de novo.
         try {
           if (primeira) {
-            const r = await recebeu(c, p.id, agora); if (r) await avisar(c, 'f' + cod.slice(0, 10), fraseAviso(r, S, tipo));
+            const r = await recebeu(c, p.id, agora);
+            // Com a logo ja no projeto, o Claude comeca o site agora. Falha aqui nao atrapalha o envio do cliente.
+            let sit = ''; if (r) try { sit = frase(await comecar(c, r.p, { cod }, agora)); } catch (e) { console.error('comecar', e.message); }
+            if (r) await avisar(c, 'f' + cod.slice(0, 10), fraseAviso(r, S, tipo) + (sit ? '\n*' + sit + '*' : ''));
             try { await sincronizar(); } catch (e) {}
           } else if (await conta(c, PREFIXO + 'tentativas:formaviso:' + cod, 3600) <= 3) await avisar(c, 'm' + cod.slice(0, 10) + agora, `*${p.client || p.name} mudou respostas do formulário*\nConfira em Projetos, no cliente.`);
         } catch (e) { if (primeira) { const z = await lerForm(c, cod); if (z) { delete z.f.enviado; await c.set(K.form + cod, JSON.stringify(z.f)); } } throw e; }
