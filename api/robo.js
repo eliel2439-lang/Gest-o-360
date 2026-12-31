@@ -48,9 +48,9 @@ export default async function handler(req, res) {
       // Junto com os relatorios das 8h e das 18h vai o link do plano do dia, uma vez por dia, pela fila de recados do grupo.
       { const h = process.env.PLANO_HORA_TESTE ? Number(process.env.PLANO_HORA_TESTE) : new Date(agora - 3 * 36e5).getUTCHours(), d = diaSP(agora), tipoR = q.relatorio === 'noite' ? 'noite' : 'manha';
         if ((tipoR === 'manha' ? h >= 6 && h < 12 : h >= 17) && await c.set(PREFIXO + 'plano:avisou:' + tipoR + ':' + d, '1', { NX: true, EX: 2 * 86400 })) try {
-          const P = await montaPlano(c, agora), n = P.tarefas.length, lk = linkPlano(await codigoPlano(c)), fe = (P.feitas || []).length;
-          await avisar(c, 'plano-' + tipoR + '-' + d, tipoR === 'manha' ? `*Plano de hoje: ${n === 1 ? '1 tarefa' : n + ' tarefas'}*` + (P.atrasadas ? ` · ${P.atrasadas} ${P.atrasadas === 1 ? 'atrasada' : 'atrasadas'}` : '') + (n ? '\n' + P.tarefas.slice(0, 6).map((x, i) => `${i + 1}. ${x.cliente ? x.cliente + ': ' : ''}${x.tarefa}`).join('\n') + (n > 6 ? `\ne mais ${n - 6}` : '') : '') + '\n' + lk
-            : `*Fechar o dia*\n${fe === 1 ? '1 tarefa feita' : fe + ' tarefas feitas'}, ${n === 1 ? '1 ficou' : n + ' ficaram'}.\nMarque o que fez e planeje amanhã:\n` + lk);
+          const P = await montaPlano(c, agora), n = P.tarefas.length, lk = linkPlano(await codigoPlano(c)), fe = (P.feitas || []).length, par = (P.espera || []).filter(e => e.k !== 'pediu' && (e.dias || 0) >= 3), parTx = par.length ? `\n\n*Parados no cliente (${par.length})*\n` + par.slice(0, 6).map(e => `• ${e.cliente}: há ${e.dias} dias, falta ${e.oQue || 'resposta'}`).join('\n') : '';
+          await avisar(c, 'plano-' + tipoR + '-' + d, tipoR === 'manha' ? `*Plano de hoje: ${n === 1 ? '1 tarefa' : n + ' tarefas'}*` + (P.atrasadas ? ` · ${P.atrasadas} ${P.atrasadas === 1 ? 'atrasada' : 'atrasadas'}` : '') + (n ? '\n' + P.tarefas.slice(0, 8).map((x, i) => `${i + 1}. [P${x.nivel || 2}] ${x.cliente ? x.cliente + ': ' : ''}${x.tarefa}`).join('\n') + (n > 8 ? `\ne mais ${n - 8}` : '') : '') + parTx + '\n\n' + lk
+            : `*Fechamento do dia*\n${fe === 1 ? '1 tarefa feita' : fe + ' tarefas feitas'}, ${n === 1 ? '1 ficou' : n + ' ficaram'}.` + (n ? '\nFicou:\n' + P.tarefas.slice(0, 6).map(x => `• [P${x.nivel || 2}] ${x.cliente ? x.cliente + ': ' : ''}${x.tarefa}`).join('\n') : '') + parTx + '\n\n' + lk);
         } catch (e) { console.error('plano aviso', e.message); } }
       if (q.relatorio === 'metas') return res.status(200).json({ ok: true, r: { hoje: diaSP(agora), metas: M } });
       return res.status(200).json({ ok: true, r: relatorio({ db, tx, comissoes: Array.isArray(q.comissoes) ? q.comissoes : [], metas, hoje: diaSP(agora), plano: M.planos, tipo: q.relatorio === 'noite' ? 'noite' : 'manha' }) });
@@ -122,7 +122,7 @@ export default async function handler(req, res) {
         if (pediu) resposta = resposta.replace(`{{form:${pid}}}`, t);
         else if (p && tipoDe(p) && p.ramo !== 'contabilidade') resposta += '\nFormulário para mandar ao cliente: ' + t;
       }
-      if (o.tarefas && !q.simular) for (const t of o.tarefas) await novasTarefas(c, [t.texto], t.dia, '', agora);
+      if (o.tarefas && !q.simular) for (const t of o.tarefas) await novasTarefas(c, [t.texto], t.dia, '', agora, t.nivel || 2);
       if (o.plano) resposta = resposta.split('{{plano}}').join(q.simular ? '(link do plano)' : linkPlano(await codigoPlano(c)));
       if (q.simular) return res.status(200).json({ ok: true, simulado: true, acoes, pdf: o.pdf, resposta });
       const temUndo = o.undo.tx.length || o.undo.proj.length || o.undo.logs.length || o.undo.pag.length;
