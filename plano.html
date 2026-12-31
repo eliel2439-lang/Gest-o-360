@@ -8,10 +8,9 @@
 <style>
 :root{--bg:#0f131c;--card:#181d29;--card2:#1f2533;--line:#2a3142;--txt:#eef1f6;--mut:#9aa5b8;--gold:#e0ab4f;--red:#ff6b74;--green:#4fd093;--blue:#6aa8ff;color-scheme:dark}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(28px + env(safe-area-inset-bottom))}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 0 calc(28px + env(safe-area-inset-bottom))}
 main{max-width:720px;margin:0 auto;padding:0 14px}
-header{padding:18px 2px 6px}header small{color:var(--gold);font-weight:700;letter-spacing:.08em;font-size:12px}
-h1{font-size:27px;line-height:1.15;margin:4px 0 2px}header p{margin:0;color:var(--mut)}
+h1{line-height:1.15}
 .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 6px}
 .num{border-radius:14px;padding:10px 12px;background:var(--card)}.num b{display:block;font-size:28px;line-height:1.1}.num span{font-size:13px;color:var(--mut)}
 .num.r b{color:var(--red)}.num.g b{color:var(--gold)}.num.b b{color:var(--blue)}.num.v b{color:var(--green)}
@@ -40,12 +39,26 @@ summary{list-style:none;display:flex;gap:12px;align-items:center;padding:14px;cu
 .dia{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;scroll-snap-align:start;min-height:112px}.dia h3{margin:0;font-size:17px}.dia small{color:var(--mut)}
 .chip{background:#1d3355;border-radius:10px;padding:7px 8px;margin-top:6px;font-size:13px;line-height:1.25}.chip b{display:block;overflow-wrap:anywhere}.chip.pz{background:#44202a}
 .vz{color:var(--mut);padding:14px}
+.hero{margin:0 -14px;padding:calc(20px + env(safe-area-inset-top)) 16px 18px;background:linear-gradient(135deg,#081429,#0f2c5c 60%,#1b4f9c);border-radius:0 0 22px 22px}
+.hero small{color:#8fc0ff;font-weight:700;letter-spacing:.08em;font-size:12px}.hero h1{font-size:30px;margin:6px 0 2px}.hero p{margin:0;color:#c9d8ee}
+.q4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}.q{border-radius:14px;padding:10px 10px 9px;color:#fff;min-width:0}.q b{display:block;font-size:30px;line-height:1.05}.q span{font-size:12px;line-height:1.2;display:block;margin-top:3px}
+.q.am{background:#c97a00}.q.vm{background:#cf3535}.q.vd{background:#0a8a48}.q.az{background:#257de0}.q.cz{background:#4a5670}
+.pg{margin-top:14px}.pg .tr{height:10px;border-radius:9px;background:#ffffff26;overflow:hidden}.pg .tr i{display:block;height:100%;background:#4fd093;border-radius:9px}.pg span{display:block;font-size:13px;color:#c9d8ee;margin-top:6px}
+.prim{background:#241f14;border:1px solid #6a5324;border-radius:16px;padding:14px;margin-top:16px}.prim .lb{margin-top:0;color:var(--gold)}.prim b{font-size:19px;line-height:1.25;display:block}.prim p{margin:4px 0 0;color:#e7d6ae}
+.pts{margin:0;padding:0;list-style:none}.pts li{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-top:1px solid var(--line)}.pts li:first-child{border:0}.pts i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:7px}.pts b{font-weight:700}
+.st4{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}.s4{background:var(--card2);border-radius:12px;padding:9px 11px;min-width:0}.s4 small{display:block;color:var(--mut);font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:700}.s4 b{display:block;font-size:16px;overflow-wrap:anywhere}.s4 span{font-size:13px;color:var(--mut)}
+.bar{height:7px;border-radius:7px;background:#313a4d;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;border-radius:7px;background:var(--blue)}
+.porq{background:#1d2a44;border-radius:12px;padding:10px 12px;color:#dbe9ff;font-size:15px}
+.tl{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.tl div{flex:none;min-width:86px;border-radius:11px;padding:7px 9px;background:var(--card2);font-size:12.5px;line-height:1.25;border:1px solid transparent}.tl b{display:block;font-size:13px}.tl .f{background:#16301f;color:#a9ecc7}.tl .a{border-color:var(--gold);background:#2d2616}.tl .c b::after{content:" · cliente";font-weight:400;color:var(--mut)}
+.fx{margin:0;display:grid;gap:0}.fx div{display:grid;grid-template-columns:minmax(96px,34%) 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14.5px}.fx div:first-child{border:0}.fx dt{color:var(--mut)}.fx dd{margin:0;overflow-wrap:anywhere}
+details.sub>summary{padding:12px;background:var(--card2);border-radius:12px;font-weight:700;justify-content:space-between}details.sub>summary::after{content:"+";font-size:20px;color:var(--gold)}details.sub[open]>summary::after{content:"–"}details.sub .fx{padding:4px 2px 0}
+.zap{background:#12502f;color:#d6ffe6}.pj{padding:12px 14px;border-top:1px solid var(--line)}.pj:first-child{border:0}.pj .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.pj b{font-size:16px}.pj span{color:var(--mut);font-size:13.5px}.tag{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap;background:#24304a;color:#bcd3ff}.tag.r{background:#44202a;color:var(--red)}.tag.y{background:#3a2f18;color:var(--gold)}.tag.g{background:#16301f;color:#a9ecc7}
 #aviso{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:692px;margin:0 auto;background:#eef1f6;color:#10141e;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:600;box-shadow:0 10px 30px #0009}
 #aviso[hidden]{display:none}#aviso button{background:none;border:0;font:inherit;font-weight:800;color:#0b57b8;padding:8px;min-height:44px}
 #at{color:var(--mut);font-size:13px;text-align:center;margin-top:22px}#at button{background:none;border:0;color:var(--gold);font:inherit;font-weight:700;padding:10px;min-height:44px}
 @media (prefers-reduced-motion:no-preference){.card{transition:border-color .2s}}
 </style></head><body><main>
-<header><small>ES SOLUÇÕES DIGITAIS · PLANO DO DIA</small><h1 id="tit">Abrindo...</h1><p id="sub"></p></header>
+<header class="hero"><small>ES SOLUÇÕES DIGITAIS · PLANO DO DIA</small><h1 id="tit">Abrindo...</h1><p id="sub"></p><div id="topo"></div></header>
 <div id="app" aria-live="polite"></div>
 <p id="at" hidden><span id="hora"></span> · <button id="atual" type="button">Atualizar</button></p>
 </main><div id="aviso" role="status" hidden><span id="avt"></span><button id="avb" type="button">Desfazer</button></div>
@@ -62,26 +75,49 @@ function erro(e){$('tit').textContent=e.st===404?'Este link não vale mais':e.st
 async function carrega(){if(indo)return;indo=true;try{P=await pede();desenha()}catch(e){if(!P)erro(e)}finally{indo=false}}
 function aviso(t,desfaz){clearTimeout(tAviso);$('avt').textContent=t;$('avb').hidden=!desfaz;$('avb').onclick=desfaz||null;$('aviso').hidden=false;tAviso=setTimeout(()=>{$('aviso').hidden=true},desfaz?7000:3500)}
 async function marca(corpo,texto,volta){try{P=await pede(corpo);desenha();aviso(texto,volta?()=>marca(volta,'Desfeito.'):null)}catch(e){aviso(e.st?e.message:'Sem internet. Não marquei.')}}
-function tarefa(t,i){const m=passos(),ab=aberto.has(t.id+t.k)||(!aberto.size&&i===0);
- return`<details class="card ${t.atraso?'atr':''}" data-t="${esc(t.id+t.k)}" ${ab?'open':''}><summary><span class="n">${t.n}</span><span class="tt"><b>${esc(t.tarefa)}</b><span>${esc(t.cliente)} · ${esc(quando(t))}${t.min?' · uns '+hm(t.min):''}</span></span><span class="pill">${t.atraso?'atrasada '+dd(t.atraso):'hoje'}</span></summary><div class="in">
+const s4=(r,v,x,b)=>`<div class="s4"><small>${r}</small><b>${v}</b>${x?`<span>${x}</span>`:''}${b!=null?`<div class="bar"><i style="width:${Math.round(b*100)}%"></i></div>`:''}</div>`;
+const linha=l=>`<div class="tl">${l.map(e=>`<div class="${e.feito?'f':e.agora?'a':''} ${e.cli?'c':''}"><b>${esc(e.n)}</b>${e.feito?'feito'+(e.d?' '+ddmm(e.d):''):e.d?(e.agora?'agora · ':'')+ddmm(e.d):e.agora?'agora':'depois'}</div>`).join('')}</div>`;
+const zap=(f,m)=>f?`<a class="ln zap" href="https://wa.me/${esc(f)}${m?'?text='+encodeURIComponent(m):''}" target="_blank" rel="noopener">${m?'Abrir o WhatsApp com a mensagem':'Abrir o WhatsApp do cliente'}</a>`:'';
+const info=x=>`<div class="st4">${s4('Entrega',x.entrega?ddmm(x.entrega)+', '+dsem(x.entrega):'sem prazo',x.faltam==null?'':x.faltam<0?'venceu há '+dd(-x.faltam):x.faltam===0?'é hoje':'faltam '+dd(x.faltam))}${s4('Andamento',x.feitas+' de '+x.total+' etapas',x.servico,x.feitas/x.total)}${s4('Fechou',x.fechou?ddmm(x.fechou):'sem data',x.diasAberto!=null?'há '+dd(x.diasAberto)+(x.vendedor?' · '+esc(x.vendedor):''):'')}${s4('Tempo no projeto',x.gastoTotal?hm(x.gastoTotal):'nada lançado',x.min?'esta etapa leva uns '+hm(x.min):'')}</div>`;
+function tarefa(t,i){const m=passos(),ab=aberto.has(t.id+t.k)||(!aberto.size&&i===0),np=t.passos.filter((_,k)=>m[t.id+'|'+t.k+'|'+k]).length;
+ return`<details class="card ${t.atraso?'atr':''}" data-t="${esc(t.id+t.k)}" ${ab?'open':''}><summary><span class="n">${t.n}</span><span class="tt"><b>${esc(t.tarefa)}</b><span>${esc(t.cliente)} · ${esc(quando(t))}${np?' · '+np+' de '+t.passos.length+' passos':''}</span></span><span class="pill">${t.atraso?'atrasada '+dd(t.atraso):'hoje'}</span></summary><div class="in">
+ <div class="porq"><b>Por que agora:</b> ${esc(t.porque)}</div>
+ <div class="lb">O projeto</div>${info(t)}
+ <div class="lb">Linha do tempo</div>${linha(t.linha)}
  <div class="lb">Passo a passo</div>${t.passos.map((p,k)=>`<label class="ps"><input type="checkbox" data-p="${esc(t.id+'|'+t.k+'|'+k)}" ${m[t.id+'|'+t.k+'|'+k]?'checked':''}><span>${esc(p)}</span></label>`).join('')}
- ${t.links.length?`<div class="lb">Onde fazer</div>${t.links.map(([r,u])=>`<a class="ln" href="${esc(u)}" target="_blank" rel="noopener">${esc(r)}</a>`).join('')}`:''}
- ${t.falta.length||t.dominio?`<div class="lb">Do cliente</div>${t.falta.map(x=>`<div class="fa">Falta ${esc(x)}</div>`).join('')}${t.dominio?`<div class="fa ok">Domínio escolhido: ${esc(t.dominio)}</div>`:''}`:''}
+ <div class="lb">Onde fazer</div>${t.links.map(([r,u])=>`<a class="ln" href="${esc(u)}" target="_blank" rel="noopener">${esc(r)}</a>`).join('')}${zap(t.fone)}
+ ${t.tem.logo!=null||t.falta.length||t.dominio?`<div class="lb">Do cliente</div>${t.tem.logo!=null?`<div class="fa ${t.tem.logo?'ok':''}">${t.tem.logo?pl(t.tem.logo,'logo recebida','logos recebidas'):'Falta a logo'}</div><div class="fa ${t.tem.fotos?'ok':''}">${t.tem.fotos?pl(t.tem.fotos,'foto recebida','fotos recebidas'):'Faltam as fotos'}</div>`:''}${t.dominio?`<div class="fa ok">Domínio: ${esc(t.dominio)}</div>`:t.falta.includes('escolher o domínio')?'<div class="fa">Falta escolher o domínio</div>':''}`:''}
+ ${t.ficha?`<details class="sub" style="margin-top:14px"><summary>O que o cliente pediu no formulário</summary><dl class="fx">${t.ficha.map(([r,v])=>`<div><dt>${esc(r)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></details>`:''}
  <button class="bt" type="button" data-feito="${esc(t.id)}" data-k="${esc(t.k)}" data-n="${esc(t.cliente)}">✓ Marcar como feito</button></div></details>`}
 function espera(x){const cor=x.dias>=3?'var(--red)':x.dias?'var(--gold)':'var(--mut)',msg=x.msg?sauda()+'! '+x.msg:'';
- return`<div class="card es"><div class="top"><b>${esc(x.cliente)}</b><span class="d" style="color:${cor}">${x.dias?'há '+dd(x.dias):'desde hoje'}</span></div><p>falta ${esc(x.oQue)}</p>
- ${msg?`<div class="msg">${esc(msg)}</div><button class="bt b2" type="button" data-copia="${esc(msg)}">Copiar mensagem</button>`:''}
+ return`<div class="card es"><div class="top"><b>${esc(x.cliente)}</b><span class="d" style="color:${cor}">${x.dias?'há '+dd(x.dias):'desde hoje'}</span></div><p>falta ${esc(x.oQue)}${x.desde?' · desde '+ddmm(x.desde):''}</p>
+ <div class="lb">O projeto</div>${info(x)}<div class="lb">Linha do tempo</div>${linha(x.linha)}
+ ${msg?`<div class="lb">Mensagem pronta</div><div class="msg" style="margin-top:0">${esc(msg)}</div>${zap(x.fone,msg)?`<div style="margin-top:8px">${zap(x.fone,msg)}</div>`:''}<button class="bt b2" type="button" data-copia="${esc(msg)}">Copiar mensagem</button>`:''}
+ ${x.previa?`<a class="ln" style="margin-top:8px" href="${esc(x.previa)}" target="_blank" rel="noopener">Ver a prévia que ele recebeu</a>`:''}
  ${x.k==='aprovacao'?`<div class="dois"><button class="bt b2" type="button" data-pediu="${esc(x.id)}" data-n="${esc(x.cliente)}">Pediu ajustes</button><button class="bt b2" type="button" data-feito="${esc(x.id)}" data-k="aprovacao" data-n="${esc(x.cliente)}">✓ Aprovou</button></div>`:x.k==='pagamento'?`<p style="margin-top:10px">Quando pagar, escreva no grupo: <b style="font-size:15px">${esc(x.cliente)} pagou</b></p>`:''}</div>`}
-function desenha(){const T=P.tarefas,E=P.espera,F=P.feitas||[],d=P.hoje;
+function pontos(){const T=P.tarefas,E=P.espera,R=P.resumo,l=[],p=(c,h)=>l.push(`<li><i style="background:${c}"></i><span>${h}</span></li>`),R_='var(--red)',Y='var(--gold)',B='var(--blue)',G='var(--green)';
+ if(P.atrasadas)p(R_,`<b>${pl(P.atrasadas,'tarefa atrasada','tarefas atrasadas')}.</b> ${esc(T.filter(t=>t.atraso).map(t=>t.cliente+' ('+dd(t.atraso)+')').join(', '))}.`);
+ if(R.prazoVencido)p(R_,`<b>${pl(R.prazoVencido,'projeto passou','projetos passaram')} do prazo de entrega.</b> ${esc(P.projetos.filter(x=>x.atrasoPrazo).map(x=>x.cliente).join(', '))}.`);
+ const hj=P.projetos.filter(x=>!x.pausado&&!x.entregue&&x.faltam!=null&&x.faltam>=0&&x.faltam<=2);if(hj.length)p(Y,`<b>Entrega em até 2 dias:</b> ${esc(hj.map(x=>x.cliente+' ('+(x.faltam===0?'hoje':x.faltam===1?'amanhã':ddmm(x.entrega))+')').join(', '))}.`);
+ const fl=T.filter(t=>t.falta.length);if(fl.length)p(Y,`<b>Falta material do cliente:</b> ${esc(fl.map(t=>t.cliente+' ('+t.falta.join(', ')+')').join('; '))}.`);
+ const par=E.filter(x=>x.dias>=3);if(par.length)p(B,`<b>${pl(par.length,'cliente parado','clientes parados')} há 3 dias ou mais:</b> ${esc(par.map(x=>x.cliente+' ('+dd(x.dias)+')').join(', '))}. A mensagem de cobrança está pronta mais abaixo.`);else if(E.length)p(B,`<b>${pl(E.length,'projeto está','projetos estão')} com o cliente:</b> ${esc(E.map(x=>x.cliente).join(', '))}.`);
+ p(G,`<b>${pl(R.abertos,'projeto aberto','projetos abertos')}:</b> ${R.comVoce} com você e ${R.comCliente} com o cliente. ${R.entregasSemana?pl(R.entregasSemana,'entrega','entregas')+' nos próximos 7 dias.':'Nenhuma entrega nos próximos 7 dias.'}`);
+ const pr=P.semana.find(s=>s.itens.length);if(pr)p('#8d99ad',`<b>Próximo dia com tarefa: ${ddmm(pr.d)}, ${dsem(pr.d)}.</b> ${esc(pr.itens.map(t=>t.cliente+' ('+t.curto.toLowerCase()+')').join(', '))}.`);
+ return l.join('')}
+function desenha(){const T=P.tarefas,E=P.espera,F=P.feitas||[],d=P.hoje,tot=T.length+F.length,t1=T[0];
  $('tit').textContent=T.length===1?'Hoje é 1 tarefa':T.length?'Hoje são '+T.length+' tarefas':F.length?'Tudo feito por hoje':'Hoje não tem tarefa sua';
- $('sub').textContent=dsem(d)[0].toUpperCase()+dsem(d).slice(1)+', '+Number(d.slice(8))+' de '+MS[+d.slice(5,7)-1]+(P.minutos&&!P.semTempo?' · uns '+hm(P.minutos)+' de trabalho':'');
- $('app').innerHTML=`<div class="nums"><div class="num ${P.atrasadas?'r':'g'}"><b>${T.length}</b><span>${P.atrasadas?pl(P.atrasadas,'atrasada','atrasadas'):'para fazer'}</span></div><div class="num v"><b>${F.length}</b><span>${F.length===1?'feita hoje':'feitas hoje'}</span></div><div class="num b"><b>${E.length}</b><span>com o cliente</span></div></div>
- <h2>Nesta ordem</h2>${T.map(tarefa).join('')||`<div class="card vz">${E.length?'Nada seu para hoje. O que falta está com os clientes.':'Nada para fazer hoje.'}</div>`}
+ $('sub').textContent=dsem(d)[0].toUpperCase()+dsem(d).slice(1)+', '+Number(d.slice(8))+' de '+MS[+d.slice(5,7)-1]+' de '+d.slice(0,4);
+ $('topo').innerHTML=`<div class="q4"><div class="q ${T.length?'am':'vd'}"><b>${T.length}</b><span>para fazer</span></div><div class="q ${P.atrasadas?'vm':'vd'}"><b>${P.atrasadas}</b><span>${P.atrasadas===1?'atrasada':'atrasadas'}</span></div><div class="q az"><b>${E.length}</b><span>com o cliente</span></div><div class="q cz"><b>${P.resumo.abertos}</b><span>${P.resumo.abertos===1?'projeto aberto':'projetos abertos'}</span></div></div>
+ <div class="pg"><div class="tr"><i style="width:${tot?Math.round(F.length/tot*100):0}%"></i></div><span>${tot?F.length+' de '+tot+' feitas hoje':'Nenhuma tarefa marcada para hoje'}${P.minutos&&!P.semTempo?' · faltam uns '+hm(P.minutos)+' de trabalho':''}</span></div>`;
+ $('app').innerHTML=`${t1?`<div class="prim"><div class="lb">Comece por aqui</div><b>${esc(t1.cliente)}: ${esc(t1.tarefa[0].toLowerCase()+t1.tarefa.slice(1))}</b><p>${esc(t1.porque)}</p></div>`:''}
+ <h2>Pontos principais do dia</h2><div class="card"><ul class="pts">${pontos()}</ul></div>
+ <h2>Suas tarefas, nesta ordem</h2>${T.map(tarefa).join('')||`<div class="card vz">${E.length?'Nada seu para hoje. O que falta está com os clientes.':'Nada para fazer hoje.'}</div>`}
  ${E.length?`<h2>Esperando o cliente</h2>${E.map(espera).join('')}`:''}
  ${F.length?`<h2>Feito hoje</h2><div class="card">${F.map(x=>`<div class="ft"><s>${esc(x.cliente)}: ${esc(x.tarefa)}</s><button type="button" data-desfaz="${esc(x.id)}" data-k="${esc(x.k)}">Desfazer</button></div>`).join('')}</div>`:''}
+ <h2>Todos os projetos abertos</h2><div class="card">${P.projetos.map(x=>{const[c,t]=x.pausado?['','pausado']:x.entregue?['g','entregue, falta pagar']:x.atrasoPrazo?['r','prazo venceu há '+dd(x.atrasoPrazo)]:x.faltam==null?['','sem prazo']:x.faltam===0?['r','entrega hoje']:[x.faltam<=2?'y':'',(x.faltam===1?'falta 1 dia':'faltam '+x.faltam+' dias')];return`<div class="pj"><div class="top"><b>${esc(x.cliente)}</b><span class="tag ${c}">${t}</span></div><span>${esc(x.servico)} · falta ${esc(x.etapa)} · com ${x.com==='cliente'?'o cliente':'você'}${x.entrega?' · entrega '+ddmm(x.entrega):''}</span><div class="bar"><i style="width:${Math.round(x.feitas/x.total*100)}%"></i></div><span>${x.feitas} de ${x.total} etapas</span></div>`}).join('')||'<div class="vz">Nenhum projeto aberto.</div>'}</div>
  <h2>Os próximos 6 dias</h2><div class="sem">${P.semana.map(s=>`<div class="dia"><h3>${ddmm(s.d)}</h3><small>${dsem(s.d)}</small>${s.itens.map(t=>`<div class="chip ${t.prazo?'pz':''}"><b>${esc(t.cliente)}</b>${esc(t.curto)}</div>`).join('')||'<div class="vz" style="padding:10px 0 0">livre</div>'}</div>`).join('')}</div>`;
  $('hora').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});$('at').hidden=false}
-document.addEventListener('toggle',e=>{const k=e.target.dataset?.t;if(k){if(!aberto.size)document.querySelectorAll('details[open]').forEach(x=>aberto.add(x.dataset.t));e.target.open?aberto.add(k):aberto.delete(k);if(!aberto.size)aberto.add('-')}},true);
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.t;if(k&&e.target.classList.contains('card')){if(!aberto.size)document.querySelectorAll('details[open]').forEach(x=>aberto.add(x.dataset.t));e.target.open?aberto.add(k):aberto.delete(k);if(!aberto.size)aberto.add('-')}},true);
 document.addEventListener('change',e=>{const k=e.target.dataset.p;if(k){const m=passos();if(e.target.checked)m[k]=1;else delete m[k];guarda(m)}});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.copia){let ok=false;try{await navigator.clipboard.writeText(d.copia);ok=true}catch{const a=document.createElement('textarea');a.value=d.copia;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();try{ok=document.execCommand('copy')}catch{}a.remove()}return aviso(ok?'Mensagem copiada.':'Não consegui copiar. Segure o dedo no texto.')}
