@@ -2,7 +2,7 @@
 import { banco, PREFIXO, temAcesso, trocaSe } from './_banco.js';
 import { K, linkDe, tipoDe, limpa, faltando, textoDados, codigoDoProjeto, lerForm, projetoDe, recebeu, avisar, fraseAviso } from '../lib/formulario.js';
 import { sincronizar } from './comissao.js';
-import { comecar, frase } from '../lib/site.js';
+import { comecar, frase, material, guardaImagem } from '../lib/site.js';
 
 const ipDe = req => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '?').split(',')[0].trim();
 async function conta(c, k, seg) { const n = await c.incr(k); if (n === 1) await c.expire(k, seg); return n; }
@@ -29,7 +29,21 @@ export default async function handler(req, res) {
     const x = await lerForm(c, cod), p = x ? (await projetoDe(c, x.f.proj)).p : null;
     if (!x || !p || !tipoDe(p)) { await conta(c, PREFIXO + 'tentativas:form:' + ip, 900); return res.status(404).json({ error: 'link' }); }
     const tipo = tipoDe(p);
-    if (req.method === 'GET') return res.status(200).json({ ok: true, tipo, dados: x.f.dados, v: x.f.v || 0, enviado: !!x.f.enviado });
+    // Logo e fotos que o cliente manda pelo formulario: ficam no mesmo lugar das que o dono guarda no projeto.
+    if (req.method === 'GET' && req.query.img) {
+      const d = (await material(c, p.id))[String(req.query.img)], m = d && d.match(/^data:(image\/\w+);base64,(.+)$/);
+      if (!m) return res.status(404).json({ error: 'Sem imagem.' });
+      res.setHeader('Content-Type', m[1]); return res.status(200).end(Buffer.from(m[2], 'base64'));
+    }
+    if (req.method === 'GET') return res.status(200).json({ ok: true, tipo, dados: x.f.dados, v: x.f.v || 0, enviado: !!x.f.enviado, imgs: Object.keys(await material(c, p.id)) });
+    if (req.method === 'POST' && req.body.lugar) {
+      if (await conta(c, PREFIXO + 'tentativas:formimg:' + cod, 3600) > 40) return res.status(429).json({ error: 'Muitas imagens. Espere um pouco.' });
+      const lugar = String(req.body.lugar), erro = await guardaImagem(c, p.id, lugar, req.body.data ? String(req.body.data) : '');
+      if (erro) return res.status(400).json({ error: erro });
+      // Logo que chega depois do envio: se o site estava esperando por ela, comeca agora.
+      if (x.f.enviado && lugar === 'logo' && req.body.data) try { const r = await comecar(c, p, { cod }, agora); if (r.ok) await avisar(c, 'l' + cod.slice(0, 10) + agora, `*${p.client || p.name} mandou a logo*\n${frase(r)}`); } catch (e) { console.error('comecar', e.message); }
+      return res.status(200).json({ ok: true });
+    }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Metodo nao permitido.' });
     if (await conta(c, PREFIXO + 'tentativas:formgrava:' + cod, 3600) > 600) return res.status(429).json({ error: 'Muitas gravações. Espere um pouco.' });
     if (JSON.stringify(req.body.dados || '').length > 80000) return res.status(413).json({ error: 'Texto grande demais.' });
@@ -48,7 +62,7 @@ export default async function handler(req, res) {
             const r = await recebeu(c, p.id, agora);
             // Com a logo ja no projeto, o Claude comeca o site agora. Falha aqui nao atrapalha o envio do cliente.
             let sit = ''; if (r) try { sit = frase(await comecar(c, r.p, { cod }, agora)); } catch (e) { console.error('comecar', e.message); }
-            if (r) await avisar(c, 'f' + cod.slice(0, 10), fraseAviso(r, S, tipo) + (sit ? '\n*' + sit + '*' : ''));
+            if (r) await avisar(c, 'f' + cod.slice(0, 10), fraseAviso(r, S, tipo, Object.keys(await material(c, p.id))) + (sit ? '\n*' + sit + '*' : ''));
             try { await sincronizar(); } catch (e) {}
           } else if (await conta(c, PREFIXO + 'tentativas:formaviso:' + cod, 3600) <= 3) await avisar(c, 'm' + cod.slice(0, 10) + agora, `*${p.client || p.name} mudou respostas do formulário*\nConfira em Projetos, no cliente.`);
         } catch (e) { if (primeira) { const z = await lerForm(c, cod); if (z) { delete z.f.enviado; await c.set(K.form + cod, JSON.stringify(z.f)); } } throw e; }
