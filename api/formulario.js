@@ -3,6 +3,7 @@ import { banco, PREFIXO, temAcesso, trocaSe } from './_banco.js';
 import { K, linkDe, tipoDe, limpa, faltando, textoDados, codigoDoProjeto, lerForm, projetoDe, recebeu, avisar, fraseAviso } from '../lib/formulario.js';
 import { sincronizar } from './comissao.js';
 import { comecar, frase, material, matInfo, guardaImagem } from '../lib/site.js';
+import { opcoes, livre, arruma } from '../lib/dominio.js';
 
 const ipDe = req => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '?').split(',')[0].trim();
 async function conta(c, k, seg) { const n = await c.incr(k); if (n === 1) await c.expire(k, seg); return n; }
@@ -34,6 +35,13 @@ export default async function handler(req, res) {
       const d = (await material(c, p.id))[String(req.query.img)], m = d && d.match(/^data:(image\/\w+);base64,(.+)$/);
       if (!m) return res.status(404).json({ error: 'Sem imagem.' });
       res.setHeader('Content-Type', m[1]); return res.status(200).end(Buffer.from(m[2], 'base64'));
+    }
+    // Enderecos livres para o site: as opcoes pelo nome do escritorio, ou um que o cliente escreveu.
+    if (req.method === 'GET' && (req.query.dom || req.query.ver)) {
+      if (await conta(c, PREFIXO + 'tentativas:formdom:' + cod, 3600) > 40) return res.status(429).json({ error: 'Muitas consultas. Espere um pouco.' });
+      if (req.query.ver) { const d = arruma(String(req.query.ver).slice(0, 80)); return res.status(200).json({ ok: true, dominio: d, livre: d ? await livre(c, d) : null }); }
+      const S0 = x.f.dados || {};
+      return res.status(200).json({ ok: true, ...(await opcoes(c, { empresa: S0.empresa, resp: S0.resp, gen: S0.gen })) });
     }
     if (req.method === 'GET') return res.status(200).json({ ok: true, tipo, dados: x.f.dados, v: x.f.v || 0, enviado: !!x.f.enviado, imgs: Object.keys(await matInfo(c, p.id)) });
     if (req.method === 'POST' && req.body.lugar) {
