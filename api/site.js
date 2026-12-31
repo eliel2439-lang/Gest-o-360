@@ -1,7 +1,7 @@
 // Site feito pelo Claude. Dono (com a senha): liga a tarefa, guarda logo e fotos, comeca. Claude (com o codigo da vez): le a ficha e avisa o fim.
 import { banco, PREFIXO, temAcesso } from './_banco.js';
 import { K, projetoDe } from '../lib/formulario.js';
-import { KS, URL_FIRE, lerCfg, lerSite, material, guardaImagem, comecar, frase, ficha, dadosDaFicha, terminou } from '../lib/site.js';
+import { KS, URL_FIRE, lerCfg, lerSite, material, matInfo, guardaImagem, comecar, frase, ficha, dadosDaFicha, terminou } from '../lib/site.js';
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Robots-Tag', 'noindex');
@@ -35,13 +35,18 @@ export default async function handler(req, res) {
     }
     const id = String(b.projeto || '').slice(0, 120), { p } = await projetoDe(c, id);
     if (!p) return res.status(404).json({ error: 'Projeto ainda não chegou ao servidor.' });
+    if (get && b.img) {
+      const d = (await material(c, id))[String(b.img)], m = d && d.match(/^data:(image\/\w+);base64,(.+)$/);
+      if (!m) return res.status(404).json({ error: 'Sem imagem.' });
+      res.setHeader('Content-Type', m[1]); res.setHeader('Cache-Control', 'private, max-age=86400'); return res.status(200).end(Buffer.from(m[2], 'base64'));
+    }
     let msg = '';
     if (!get) {
       const cod = await c.hGet(K.idx, id);
-      if (b.lugar) { msg = await guardaImagem(c, id, String(b.lugar), b.data ? String(b.data) : ''); if (msg) return res.status(400).json({ error: msg }); if (b.lugar === 'logo' && b.data) { const r = await comecar(c, p, { cod }); msg = r.ok || r.nao === 'erro' ? frase(r) : ''; } }
+      if (b.lugar) { msg = await guardaImagem(c, id, String(b.lugar), b.data ? String(b.data) : ''); if (msg) return res.status(400).json({ error: msg }); if (String(b.lugar).startsWith('logo') && b.data) { const r = await comecar(c, p, { cod }); msg = r.ok || r.nao === 'erro' ? frase(r) : ''; } }
       if (b.comecar) { const r = await comecar(c, p, { cod, semLogo: b.semLogo === true, deNovo: b.deNovo === true }); msg = frase(r) || (r.nao === 'chave' ? 'Falta ligar o Claude em Ajustes.' : r.nao === 'formulario' ? 'O cliente ainda não enviou o formulário.' : ''); }
     }
     const cfg = await lerCfg(c), { run, ...s } = await lerSite(c, id);
-    return res.status(200).json({ ok: true, msg, site: s, mat: await material(c, id), ligado: !!(cfg.url && cfg.chave), semLogo: !!cfg.semLogo });
+    return res.status(200).json({ ok: true, msg, site: s, mat: await matInfo(c, id), ligado: !!(cfg.url && cfg.chave), semLogo: !!cfg.semLogo });
   } catch (e) { console.error('site', e.message); return res.status(500).json({ error: 'Não consegui agora. Tente de novo.' }); }
 }
