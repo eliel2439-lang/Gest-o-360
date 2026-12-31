@@ -38,6 +38,8 @@ export default async function handler(req, res) {
       if (Array.isArray(q.avisosFeitos) && q.avisosFeitos.length) await avisosFeitos(c, q.avisosFeitos.slice(0, 50).map(String));
       return res.status(200).json({ ok: true, avisos: await pegarAvisos(c, String(q.avisos).slice(0, 40)) });
     }
+    // Recado que a conversa com o Claude manda postar no grupo Financeiro.
+    if (q.avisar) { const tx = String(q.avisar.texto || '').slice(0, 3500), ia = String(q.avisar.id || '').replace(/[^\w.|:-]/g, '').slice(0, 100); if (!tx || !ia) return res.status(400).json({ error: 'faltou o recado' }); await avisar(c, 'conv-' + ia, tx); return res.status(200).json({ ok: true }); }
     // PDF diario: so leitura, sem trava.
     if (q.relatorio) {
       const [p, t] = [await c.get(K.proj), await c.get(K.tx)], db = p ? abre(p) : vazio(), tx = t ? abre(t) : [];
@@ -154,7 +156,7 @@ export default async function handler(req, res) {
         if (!s?.corpo?.ok) avisos = '\nO painel dos vendedores não respondeu agora; ele atualiza sozinho quando você abrir Projetos.';
         else for (const [pid] of o.undo.proj) { const e = s.corpo.estado?.[pid]; if (e && (e.erro || e.aviso)) avisos += '\n' + (e.erro || e.aviso); }
       }
-      return res.status(200).json({ ok: true, resposta: resposta + avisos, pdf: o.pdf, pagar: o.pagar, desfazerPag: o.desfazerPag });
+      return res.status(200).json({ ok: true, resposta: resposta + avisos, pdf: o.pdf, pagar: o.pagar, desfazerPag: o.desfazerPag, lancou: !!(temUndo || o.mudouTx || o.mudouDb || (o.tarefas || []).length) });
     }
     return res.status(503).json({ error: 'ocupado' });
   } catch (e) {
