@@ -17,6 +17,26 @@ async function falar(texto, simular) {
   return d;
 }
 
+// Prospecção: quem está esperando resposta, vindo do Painel de Prospecção. Guarda por 5 minutos; se o Painel não responder, fica o último.
+const KPR = PREFIXO + 'plano:prosp', KPO = PREFIXO + 'plano:prospok';
+async function prospDe(c, agora, buscar) {
+  let g = null; try { g = JSON.parse(await c.get(KPR)); } catch (e) {}
+  if (buscar && (!g || agora - g.em > 5 * 60e3)) {
+    try {
+      const senha = decodeURIComponent(new URL(process.env.G360_REDIS_URL).password), chave = crypto.createHmac('sha256', senha).update('g360-painel-v1').digest(), ts = Date.now();
+      const r = await fetch(PAINEL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(9000), body: JSON.stringify({ action: 'g360_prosp', ts, sig: crypto.createHmac('sha256', chave).update(`${ts}.prosp`).digest('hex') }) });
+      const d = await r.json().catch(() => null);
+      if (r.ok && d?.ok) { g = { em: agora, d: { ref: d.ref, imp: d.imp || [], equipe: d.equipe || [], fu: d.fu || 0 } }; await c.set(KPR, JSON.stringify(g), { EX: 7 * 86400 }); }
+      else console.error('prosp', r.status);
+    } catch (e) { console.error('prosp', e.message); }
+  }
+  if (!g) return null;
+  const ok = (await c.hGetAll(KPO)) || {};
+  for (const [k, v] of Object.entries(ok)) if (agora - Number(v) > 20 * 86400e3) await c.hDel(KPO, k);
+  return { ...g.d, em: g.em, imp: g.d.imp.map(i => ({ ...i, k: `${String(i.n).replace(/\D/g, '')}.${i.t}` })).filter(i => !ok[i.k]) };
+}
+const planoCom = async (c, agora, buscar) => { const p = await montaPlano(c, agora); p.prosp = await prospDe(c, agora, buscar); return p; };
+
 const ipDe = req => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '?').split(',')[0].trim();
 async function conta(c, k, seg) { const n = await c.incr(k); if (n === 1) await c.expire(k, seg); return n; }
 
@@ -40,13 +60,14 @@ export default async function handler(req, res) {
         const texto = String(b.texto || '').replace(/\s+/g, ' ').trim().slice(0, 1500); if (!texto) return res.status(400).json({ error: 'Fale ou escreva o que aconteceu.' });
         if (await conta(c, PREFIXO + 'tentativas:planofala', 3600) > 80) return res.status(429).json({ error: 'Muitos pedidos nesta hora. Espere um pouco.' });
         let d; try { d = await falar(texto, b.simular === true); } catch (e) { console.error('falar', e.message); return res.status(502).json({ error: 'O robô não respondeu agora. Tente de novo.' }); }
-        return res.status(200).json({ ok: true, fala: { resposta: String(d.resposta || ''), lancou: d.lancou === true, acoes: (d.acoes || []).map(a => ({ tipo: a.tipo })), simulado: b.simular === true, pdf: !!d.pdf }, plano: await montaPlano(c, Date.now()) });
+        return res.status(200).json({ ok: true, fala: { resposta: String(d.resposta || ''), lancou: d.lancou === true, acoes: (d.acoes || []).map(a => ({ tipo: a.tipo })), simulado: b.simular === true, pdf: !!d.pdf }, plano: await planoCom(c, Date.now(), false) });
       }
+      if (b.acao === 'pok' || b.acao === 'pvolta') { const pk = String(b.id || '').replace(/[^\d.]/g, '').slice(0, 40); if (!pk) return res.status(400).json({ error: 'Item inválido.' }); if (b.acao === 'pok') await c.hSet(KPO, pk, String(agora)); else await c.hDel(KPO, pk); return res.status(200).json({ ok: true, plano: await planoCom(c, agora, false) }); }
       let erro = await mexeDados(c, b, agora);
       if (erro === null) { erro = await marcaPlano(c, { id: String(b.id || '').slice(0, 120), k: String(b.etapa || ''), acao: ['pediu', 'desfaz', 'espera', 'voltou'].includes(b.acao) ? b.acao : 'feito', ate: String(b.ate || ''), motivo: b.motivo }, agora); if (!erro) try { await sincronizar(); } catch (e) {} }
       if (erro) return res.status(400).json({ error: erro });
     } else if (req.method !== 'GET') return res.status(405).json({ error: 'Metodo nao permitido.' });
-    return res.status(200).json({ ok: true, plano: await montaPlano(c, agora) });
+    return res.status(200).json({ ok: true, plano: await planoCom(c, agora, req.method === 'GET') });
   } catch (e) {
     console.error('plano', e.message);
     return res.status(500).json({ error: 'Não consegui abrir agora.' });
