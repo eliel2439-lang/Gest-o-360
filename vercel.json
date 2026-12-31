@@ -9,7 +9,7 @@
       "destination": "/plano.html"
     },
     {
-      "source": "/:codigo([a-z0-9]+(?:-[a-z0-9]+)*-[a-z2-9]{8}|[A-Za-z0-9_-]{20,40})",
+      "source": "/:codigo([a-z0-9]+(?:-[a-z0-9]+)*-[a-z2-9]{4,8}|[A-Za-z0-9_-]{20,40})",
       "has": [
         {
           "type": "host",
