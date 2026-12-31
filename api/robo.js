@@ -24,6 +24,7 @@ function assinado(ts, texto, sig) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+const nomeEstranho = n => { const b = String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), p = b.split(/\s+/).filter(Boolean); return p.length > 6 || /\d{3,}/.test(b) || /\b(eu|quero|queria|voce|ele|ela|que|pra|para|foi|vai|vou|tem|nao|sim|hoje|amanha|ontem|site|google|valor|prazo|pagamento|entrega|vendedor|cliente|nome|fechou|fechei|vendeu|vendi|pediu|falou|disse|isso|aqui|ai|la|mano|porra|lancar|lanca|reais|dia|dias)\b/.test(b); };
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Metodo nao permitido.' });
@@ -89,12 +90,21 @@ export default async function handler(req, res) {
       if (est.pend && agora - est.pend.em > 24 * 36e5) est.pend = null;
 
       // Painel do dia: o Claude le primeiro (fala ditada, com erro, varios assuntos de uma vez). As regras ficam de reserva.
-      const ctxIA = () => ({ hoje, clientes: db.projects.filter(p => p.status !== 'complete').slice(-60).map(p => p.client || p.name), devendo: [...new Set(tx.filter(t => t.tipo === 'Entrada' && !t.pago).map(t => t.clienteFornecedor))].slice(0, 60), categorias: [...new Set(tx.filter(t => t.tipo === 'Saída').map(t => t.categoriaFinanceira).filter(Boolean))].slice(0, 30), pergunta: est.pend ? est.pend.acao : null });
-      if (q.forcaIA && !Array.isArray(q.acoes) && !est.pend) return res.status(200).json({ ok: true, ia: { ...ctxIA(), forcada: true } });
+      const ctxIA = () => ({ hoje, clientes: db.projects.filter(p => p.status !== 'complete').slice(-60).map(p => p.client || p.name), devendo: [...new Set(tx.filter(t => t.tipo === 'Entrada' && !t.pago).map(t => t.clienteFornecedor))].slice(0, 60), categorias: [...new Set(tx.filter(t => t.tipo === 'Saída').map(t => t.categoriaFinanceira).filter(Boolean))].slice(0, 30), pergunta: est.pend ? { ...est.pend.acao, falta: est.pend.falta } : null });
+      // PN = pedido do painel do dia. La o Claude le tudo, tambem a resposta a uma pergunta do robo; so resposta curta e exata (sim, nao, 1, deixa, um valor, um vendedor) dispensa a leitura.
+      const PN = q.painel === true, DINHEIRO = ['venda', 'cliente_pagou', 'paguei_vendedor', 'despesa', 'recebimento', 'vencimento'];
+      const rapida = PN && est.pend && (est.pend.opcoes || ['confirmado', 'valor', 'vendedor'].includes(est.pend.falta) || /^(deixa|deixa pra la|esquece|nada|cancela|cancelar|nao precisa)$/.test(String(texto).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[.!]+$/, ''))) ? completa(est.pend, texto, { vends, hoje, proprio: false }) : null;
+      if (q.forcaIA && !Array.isArray(q.acoes) && (PN ? !rapida : !est.pend)) return res.status(200).json({ ok: true, ia: { ...ctxIA(), forcada: true } });
       let acoes = null, larga = '';
-      if (q.forcaIA && Array.isArray(q.acoes) && !est.pend) { const v = q.acoes.slice(0, 8).map(a => valida(a, hoje)).filter(Boolean); if (v.length) acoes = v; }
+      const lidasIA = Array.isArray(q.acoes) && (PN || (q.forcaIA && !est.pend)) ? q.acoes.slice(0, 8).map(a => valida(a, hoje)).filter(Boolean) : [];
+      if (lidasIA.length) acoes = lidasIA;
       const r = acoes ? null : regra(texto, { vends, hoje, venda: t => entender(t, ['Eliel', ...vends]) });
-      if (est.pend) {
+      // No painel, se o Claude nao leu, a regra fixa nao lanca dinheiro nem completa nome de cliente: pede para falar de novo.
+      if (PN && Array.isArray(q.acoes) && !acoes && !rapida && (!r || r.some(a => DINHEIRO.includes(a.tipo)) || (est.pend && !r.every(a => ['pergunta', 'ajuda'].includes(a.tipo))))) {
+        const resp = 'Não consegui entender essa fala, então não lancei nada.' + (est.pend ? '\nA pergunta anterior continua valendo: responda de novo ou diga "deixa".' : '\nFale de novo com o nome do cliente, o que aconteceu e o valor.');
+        return res.status(200).json({ ok: true, resposta: resp });
+      }
+      if (est.pend && !acoes) {
         const x = completa(est.pend, texto, { vends, hoje, proprio: !!r });
         if (x?.larga) { est.pend = null; est.feitos[id] = { t: agora, r: 'Certo, deixei de lado.' }; if (!q.simular) await c.set(K.est, JSON.stringify(est)); return res.status(200).json({ ok: true, resposta: 'Certo, deixei de lado.' }); }
         if (x) acoes = [x];
@@ -115,6 +125,8 @@ export default async function handler(req, res) {
       }
       if (est.pend && !['pergunta', 'ajuda'].includes(acoes[0].tipo)) { const p = est.pend.acao; if (acoes[0].tipo !== p.tipo || (p.cliente && acoes[0].cliente !== p.cliente)) larga = `Deixei de lado o que faltava responder${p.cliente ? ' de ' + p.cliente : ''}.`; est.pend = null; }
 
+      // Painel: nome de cliente com cara de frase nao vira venda; o robo pergunta o nome (menos quando ele acabou de responder essa pergunta).
+      if (PN && !(estado.pend && estado.pend.falta === 'cliente')) for (const a of acoes) if (a.tipo === 'venda' && a.cliente && nomeEstranho(a.cliente)) { a.nomeLido = a.cliente; a.cliente = ''; }
       const o = executar(acoes, { db, tx, vendsFin, vends, comissoes: Array.isArray(q.comissoes) ? q.comissoes : [], estado: est, hoje, agora, id });
       if (o.pend) est.pend = o.pend;
       let resposta = [...o.linhas, larga].filter(Boolean).join('\n\n').slice(0, 3500);
