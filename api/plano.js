@@ -6,6 +6,7 @@ import { situacaoPub, comeca as comecaPub } from '../lib/publica.js';
 import { quadro as quadroGoo, botao as botaoGoo } from '../lib/google.js';
 import { KP, CODP, linkPlano, codigoPlano, montaPlano, marcaPlano, mexeDados } from '../lib/plano.js';
 import { sincronizar } from './comissao.js';
+import { painelReun, mexeReun } from '../lib/reunioes.js';
 import crypto from 'node:crypto';
 
 export const config = { maxDuration: 60 };
@@ -71,6 +72,8 @@ export default async function handler(req, res) {
         let d; try { d = await falar(texto, b.simular === true); } catch (e) { console.error('falar', e.message); return res.status(502).json({ error: 'O robô não respondeu agora. Tente de novo.' }); }
         return res.status(200).json({ ok: true, fala: { resposta: String(d.resposta || ''), lancou: d.lancou === true, acoes: (d.acoes || []).map(a => ({ tipo: a.tipo })), simulado: b.simular === true, pdf: !!d.pdf }, plano: await planoCom(c, Date.now(), false) });
       }
+      // Aba Reunioes: botoes (resultado, vendedor, remarcar, meta). Devolve so os dados da aba.
+      if (String(b.acao || '').startsWith('reu_')) { const e = await mexeReun(c, b, agora); if (e) return res.status(400).json({ error: e }); if (e === null) return res.status(400).json({ error: 'Ação inválida.' }); return res.status(200).json({ ok: true, reun: await painelReun(c, String(b.mes || ''), Date.now(), false) }); }
       if (b.acao === 'pok' || b.acao === 'pvolta') { const pk = String(b.id || '').replace(/[^\d.]/g, '').slice(0, 40); if (!pk) return res.status(400).json({ error: 'Item inválido.' }); if (b.acao === 'pok') await c.hSet(KPO, pk, String(agora)); else await c.hDel(KPO, pk); return res.status(200).json({ ok: true, plano: await planoCom(c, agora, false) }); }
       // Google do cliente e publicacao do site: botoes do projeto (a confirmacao e feita na tela).
       if (['gprepara', 'gnome', 'gliberou', 'gentregue'].includes(b.acao)) { const e = await botaoGoo(c, { id: String(b.id || '').slice(0, 120), acao: b.acao, nome: b.nome }, agora); if (e) return res.status(400).json({ error: e }); return res.status(200).json({ ok: true, plano: await planoCom(c, Date.now(), false) }); }
@@ -79,6 +82,7 @@ export default async function handler(req, res) {
       if (erro === null) { erro = await marcaPlano(c, { id: String(b.id || '').slice(0, 120), k: String(b.etapa || ''), acao: ['pediu', 'desfaz', 'espera', 'voltou'].includes(b.acao) ? b.acao : 'feito', ate: String(b.ate || ''), motivo: b.motivo }, agora); if (!erro) try { await sincronizar(); } catch (e) {} }
       if (erro) return res.status(400).json({ error: erro });
     } else if (req.method !== 'GET') return res.status(405).json({ error: 'Metodo nao permitido.' });
+    if (req.method === 'GET' && req.query.reun) return res.status(200).json({ ok: true, reun: await painelReun(c, String(req.query.reun), agora, true) });
     return res.status(200).json({ ok: true, plano: await planoCom(c, agora, req.method === 'GET') });
   } catch (e) {
     console.error('plano', e.message);

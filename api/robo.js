@@ -181,6 +181,8 @@ export default async function handler(req, res) {
         else if (p && (tipoDe(p) ? p.ramo !== 'contabilidade' : valeContrato(p))) resposta += '\nFormulário para mandar ao cliente: ' + t;
       }
       if (o.tarefas && !q.simular) for (const t of o.tarefas) await novasTarefas(c, [t.texto], t.dia, '', agora, t.nivel || 2, t.reuniao ? t : null);
+      // Reuniao marcada: entra tambem no registro da aba Reunioes (quem trouxe e como foi). Se falhar, a reuniao continua marcada.
+      if (o.tarefas && !q.simular) for (const t of o.tarefas) if (t.reuniao) try { const { registra } = await import('../lib/reunioes.js'); await registra(c, { com: t.texto, dia: t.dia, hora: t.hora, dur: t.dur, texto }, agora); } catch (e) { console.error('reuniao registra', e.message); }
       // Reuniao: se o Google Agenda esta ligado, o evento ja e criado la e o botao de salvar some da resposta.
       if (o.tarefas && !q.simular) for (const t of o.tarefas) if (t.reuniao && await criaReuniao(c, t)) resposta = resposta.replace(/https:\/\/calendar\.google\.com\/calendar\/render\?\S+/, 'Já está no seu Google Agenda, com aviso 1 dia, 2 horas, 30 e 10 minutos antes.');
       if (o.plano) resposta = resposta.split('{{plano}}').join(q.simular ? '(link do plano)' : linkPlano(await codigoPlano(c)));
