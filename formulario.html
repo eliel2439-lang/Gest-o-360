@@ -193,11 +193,19 @@ const T=[
  ['r','cores','Cores*',,['Seguir as cores da logo','Outras cores','Sem preferência']],...(S.cores==='Outras cores'?[['t','quais','Quais cores?*']]:[]),
  ['t','ref','Site de que você gosta','Cole o link, se tiver'],
  ['a','nao','O que você não quer no site?'],['a','mais','Mais alguma coisa?']]},
+{pt:3,ct:1,se:()=>S.ct||S.tipo==='contrato',h:'Dados para o contrato',s:'Eles vão só no contrato. Não aparecem no site.',c:()=>{if(S.cnome===undefined&&S.resp)S.cnome=S.resp;if(S.cemail===undefined&&S.email)S.cemail=S.email;if(S.crazao===undefined&&S.razao)S.crazao=S.razao;if(S.ccnpj===undefined&&S.cnpj)S.ccnpj=S.cnpj;const fora=S.temend!=='Sim'||S.cmesmo==='Não';return[
+ ['r','ctp','O contrato sai no nome de*',,['Pessoa física','Empresa']],
+ ...(S.ctp==='Empresa'?[['t','crazao','Razão social*'],['t','ccnpj','CNPJ*',,{im:'numeric'}],['t','cassina','Nome completo de quem assina*']]:S.ctp?[['t','cnome','Nome completo*'],['t','cpf','CPF*',,{im:'numeric'}]]:[]),
+ ['t','cemail','E-mail para receber o contrato*',,{ty:'email',ac:'email'}],
+ ...(S.tipo==='contrato'?[['t','zap','WhatsApp*','Com DDD',{ty:'tel',ac:'tel'}]]:[]),
+ ...(S.temend==='Sim'?[['r','cmesmo','O endereço do contrato é o mesmo do site?*',,SIMNAO]]:[]),
+ ...(fora?[['t','ccep','CEP*',,{im:'numeric',ac:'postal-code'}],['t','crua','Rua*'],['d',[['t','cnum','Número*'],['t','ccompl','Complemento']]],['t','cbairro','Bairro*'],['d',[['t','ccidade','Cidade*'],['t','cuf','Estado*']]]]:[])]}},
 {pt:3,h:'Logo e fotos',s:'Se já tiver, envie aqui. Se não tiver agora, pode pular e mandar depois pelo WhatsApp.',c:()=>[['u']]},
 {pt:7,h:'Confira antes de enviar',s:'Se algo estiver errado, toque em Alterar.'},
 {pt:10}];
 const conta=()=>1+S.areas.length+S.pags.length+(cheio('outrap')?1:0);
-const iRev=T.findIndex(t=>t.pt===7),iFim=T.length-1;
+T.forEach(t=>{if(t.pt<7&&!t.ct){const o=t.se;t.se=()=>S.tipo!=='contrato'&&(!o||o())}});
+const iRev=T.findIndex(t=>t.pt===7),iFim=T.length-1;let CT=null;
 
 const campo=c=>{const[t,id,r,a,x]=c;if(t==='d')return`<div class="d">${id.map(campo).join('')}</div>`;if(t==='s')return servs();if(t==='h')return`<div class="gr"><h3>${esc(id)}</h3></div>`;if(t==='n')return`<div class="nota">${id}</div>`;if(t==='u')return ups();if(t==='w')return doms();
  const ob=r.endsWith('*'),rot=esc(r.replace('*',''))+(ob?'':t==='t'||t==='a'?' <small>(opcional)</small>':'')+(a?`<br><small>${esc(a)}</small>`:''),v=S[id]??'';
@@ -224,11 +232,15 @@ async function sobeImgs(k,grupo,arqs){const diz=t=>{const e=$('upst');if(e)e.tex
   try{const logo=lugar.startsWith('logo');await mandaImg(lugar,await encolhe(f,logo?1200:1600,logo&&/png|webp|svg|gif/.test(f.type)?'image/png':'image/jpeg'));IM[lugar]=Date.now();n++}catch{ruim++}}
  refaz();diz(sobra?`Cabem até ${grupo.length} aqui. ${sobra===1?'Uma ficou':sobra+' ficaram'} de fora: mande pelo WhatsApp.`:ruim?(l.length>1?`${ruim===1?'Uma imagem não foi':ruim+' imagens não foram'}. Tente de novo, ou mande pelo WhatsApp.`:'Não consegui enviar essa imagem. Tente outra, ou mande pelo WhatsApp.'):'')}
 const cheio=k=>Array.isArray(S[k])?S[k].length>0:!!String(S[k]??'').trim();
-const visto=t=>!t.se||t.se();
+const curto=()=>S.tipo==='contrato';
+const visto=t=>(!curto()||t.pt>3||!!t.ct)&&(!t.se||t.se());
 const plano=t=>t.c?t.c().flatMap(c=>c[0]==='d'?c[1]:[c]).filter(c=>!['h','n','u','w'].includes(c[0])):[];
 const falta=t=>!visto(t)?[]:plano(t).filter(c=>c[0]==='s'?!cheio('serv'):c[2].endsWith('*')&&!cheio(c[1])).map(c=>c[0]==='s'?'serv':c[1]);
 const PARES=[['abre','fecha'],['sexa','sexf'],['saba','sabf'],['doma','domf']];
-const hruim=t=>plano(t).filter(c=>PARES.some(([a,b])=>b===c[1]&&S[a]&&S[b]&&S[b]<=S[a])).map(c=>c[1]);
+const soN=v=>String(v||'').replace(/\D/g,''),cpfOk=v=>{const d=soN(v);if(d.length!==11||/^(\d)\1{10}$/.test(d))return false;const dv=n=>{let q=0;for(let i=0;i<n;i++)q+=+d[i]*(n+1-i);const r=q*10%11;return r===10?0:r};return dv(9)===+d[9]&&dv(10)===+d[10]},cnpjOk=v=>{const d=soN(v);if(d.length!==14||/^(\d)\1{13}$/.test(d))return false;const dv=n=>{const p=n===12?[5,4,3,2,9,8,7,6,5,4,3,2]:[6,5,4,3,2,9,8,7,6,5,4,3,2],r=p.reduce((q,x,i)=>q+x*+d[i],0)%11;return r<2?0:11-r};return dv(12)===+d[12]&&dv(13)===+d[13]};
+const MSGD={cpf:'Este CPF não é válido. Confira os números.',ccnpj:'Este CNPJ não é válido. Confira os números.',cemail:'Confira o e-mail.',ccep:'O CEP tem 8 números.'};
+const docRuim=k=>cheio(k)&&(k==='cpf'?!cpfOk(S.cpf):k==='ccnpj'?!cnpjOk(S.ccnpj):k==='cemail'?!/^\S+@\S+\.\S+$/.test(String(S.cemail).trim()):k==='ccep'?soN(S.ccep).length!==8:false);
+const hruim=t=>plano(t).filter(c=>PARES.some(([a,b])=>b===c[1]&&S[a]&&S[b]&&S[b]<=S[a])||docRuim(c[1])).map(c=>c[1]);
 const faltaP=p=>T.some(t=>t.pt===p&&falta(t).length);
 const f=x=>typeof x==='function'?x():x;
 let fila=0,indo=false,denovo=false;
@@ -241,18 +253,19 @@ async function sobe(){clearTimeout(fila);if(indo){denovo=true;return}indo=true;t
 const save=()=>{S.ts=Date.now();guarda();clearTimeout(fila);fila=setTimeout(sobe,1500)};
 addEventListener('online',sobe);addEventListener('pagehide',()=>{if(S.ts)try{navigator.sendBeacon('/api/formulario',new Blob([JSON.stringify({c:COD,dados:pacote()})],{type:'application/json'}))}catch{}});
 const enviado=()=>!!S.env&&![0,1,2,3].some(faltaP);
-const passo=(d)=>{let n=S.p+d;while(T[n]?.se&&!T[n].se())n+=d;S.p=Math.max(0,Math.min(T.length-1,n));S.max=Math.max(S.max||0,S.p);save();tela(1)};
+const passo=(d)=>{let n=S.p+d;while(T[n]&&!visto(T[n]))n+=d;if(!T[n])n=S.p;S.p=Math.max(0,Math.min(T.length-1,n));S.max=Math.max(S.max||0,S.p);save();tela(1)};
 
 const PN=['Seus dados','Áreas e serviços','Google','Como quer o site'];
-function prog(){$('prog').innerHTML=PN.map((n,i)=>{const ts=T.map((t,k)=>[t,k]).filter(([t])=>t.pt===i&&visto(t));if(!ts.length)return'';const q=ts.filter(([,k])=>k<S.p).length/ts.length*100;return`<button data-ir="${ts[0][1]}" ${ts[0][1]>(S.max||0)?'disabled':''}><i><u style="width:${q}%"></u></i>${n}</button>`}).join('');
- $('ola').textContent=cheio('empresa')?S.empresa:'Vamos montar o seu site'}
+function prog(){$('prog').innerHTML=PN.map((n,i)=>{const ts=T.map((t,k)=>[t,k]).filter(([t])=>t.pt===i&&visto(t));if(!ts.length)return'';const q=ts.filter(([,k])=>k<S.p).length/ts.length*100;return`<button data-ir="${ts[0][1]}" ${ts[0][1]>(S.max||0)?'disabled':''}><i><u style="width:${q}%"></u></i>${curto()?'Dados para o contrato':n}</button>`}).join('');
+ $('ola').textContent=curto()?'Dados para o contrato':cheio('empresa')?S.empresa:'Vamos montar o seu site'}
 const val=c=>c[0]==='s'?S.serv.join(', '):Array.isArray(S[c[1]])?S[c[1]].join(', '):S[c[1]]||'';
 const revisa=()=>T.map((t,k)=>[t,k]).filter(([t])=>t.pt<4&&visto(t)).map(([t,k])=>`<section class="rev"><h3>${esc(t.h)}<button data-ir="${k}" aria-label="Alterar ${esc(t.h)}">Alterar</button></h3><dl>${plano(t).filter(c=>val(c)).map(c=>`<div><dt>${esc(c[0]==='s'?'Serviços':/^s\d/.test(c[1])?(S['s'+c[1][1]+'nome']||'')+': '+c[2].replace('*',''):c[2].replace('*',''))}</dt><dd>${esc(val(c))}</dd></div>`).join('')}</dl></section>`).join('');
 function tela(rola){const t=T[S.p];let h;
  if(t.pt===7)h=`<h2>${esc(t.h)}</h2><p class="sub">${esc(t.s)}</p>${revisa()}<section class="rev"><h3>Logo e fotos<button data-ir="${iRev-1}" aria-label="Alterar Logo e fotos">Alterar</button></h3><dl><div><dt>Enviado</dt><dd>${(q=>q.length?q.join(' e '):'Nada ainda. Pode mandar depois pelo WhatsApp.')(GR.map(([n,,ks])=>{const c=ks.filter(k=>IM[k]).length;return c?(n==='Logo'?(c===1?'1 logo':c+' logos'):(c===1?'1 foto':c+' fotos')):''}).filter(Boolean))}</dd></div></dl></section>${S.temdom==='Não'?`<section class="rev"><h3>Endereço do site<button data-ir="${T.findIndex(t=>t.pt<4&&t.c&&t.c().some(c=>c[1]==='temdom'))}" aria-label="Alterar endereço do site">Alterar</button></h3><dl><div><dt>Escolhido</dt><dd>${esc(S.domesc||'Ainda não escolheu')}</dd></div></dl></section>`:''}`;
- else if(t.pt===10)h=`<div class="bom"><h2>Recebemos tudo, obrigado</h2><p>Se ainda não mandou a logo e as suas fotos, envie na nossa conversa do WhatsApp.</p><p>Quando a primeira versão do site ficar pronta, nós te avisamos por lá.</p><a class="bt" href="https://wa.me/5511988472360" target="_blank" rel="noopener">Abrir o WhatsApp</a><button class="bt v" data-ir="${iRev}">Revisar minhas respostas</button></div>`;
+ else if(t.pt===10){const ct=CT&&CT.link?`<p>O seu contrato está pronto. Toque no botão para ler e assinar.</p><a class="bt" href="${esc(CT.link)}" target="_blank" rel="noopener">Assinar contrato</a>`:CT&&CT.estado==='assinado'?'<p>O contrato já foi assinado.</p>':'<p>O contrato será enviado em seguida.</p>';
+  h=S.tipo==='contrato'?`<div class="bom"><h2>Recebemos tudo, obrigado</h2>${ct}<a class="bt v" href="https://wa.me/5511988472360" target="_blank" rel="noopener">Abrir o WhatsApp</a><button class="bt v" data-ir="${iRev}">Revisar minhas respostas</button></div>`:`<div class="bom"><h2>Recebemos tudo, obrigado</h2><p>Se ainda não mandou a logo e as suas fotos, envie na nossa conversa do WhatsApp.</p><p>Quando a primeira versão do site ficar pronta, nós te avisamos por lá.</p>${ct}<a class="bt${CT&&CT.link?' v':''}" href="https://wa.me/5511988472360" target="_blank" rel="noopener">Abrir o WhatsApp</a><button class="bt v" data-ir="${iRev}">Revisar minhas respostas</button></div>`}
  else h=`<h2>${esc(f(t.h))}</h2><p class="sub">${esc(f(t.s))}</p>${t.c().map(campo).join('')}<p id="salvo">Salvo sozinho. Pode parar e continuar depois pelo mesmo link.</p>`;
- $('tela').innerHTML=h;$('pe').hidden=t.pt>8;$('volta').hidden=S.p===0;$('vai').textContent=S.p===iRev?'Enviar meus dados':'Continuar';prog();
+ $('tela').innerHTML=h;if(S.tipo==='contrato'&&t.pt===7)document.querySelectorAll('#tela .rev').forEach(x=>{if(/^Logo e fotos/.test(x.querySelector('h3')?.textContent||''))x.remove()});$('pe').hidden=t.pt>8;$('volta').hidden=S.p===0;$('vai').textContent=S.p===iRev?'Enviar meus dados':'Continuar';prog();
  if(rola){scrollTo(0,0);$('tela').focus({preventScroll:true})}}
 const refaz=id=>{const y=scrollY;tela();scrollTo(0,y);$(id)?.focus({preventScroll:true})};
 
@@ -271,7 +284,7 @@ $('cli').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(d.dv){verDom();return}if(d.up){const i=document.createElement('input'),g=GR.find(x=>x[2].includes(d.up))[2];i.type='file';i.accept='image/*';i.multiple=!!d.mais;i.onchange=()=>i.files.length&&sobeImgs(d.up,g,i.files);i.click();return}if(d.tira){mandaImg(d.tira,'').then(()=>{delete IM[d.tira];refaz()}).catch(()=>{});return}
  if(d.a)add(d.a);else if(d.vm){S.vm=[...(S.vm||[]),d.vm];save();const y=scrollY;tela();scrollTo(0,y)}else if(d.ir!==undefined){S.p=+d.ir;save();tela(1)}else if('vai'in d)passo(1);else if('fim'in d){S.p=S.max=iFim;save();tela(1)}});
 async function envia(){const b=$('vai');clearTimeout(fila);b.disabled=true;b.textContent='Enviando...';$('erro')?.remove();
- try{while(indo)await new Promise(z=>setTimeout(z,200));clearTimeout(fila);S.ts=Date.now();S.env=true;await manda(true);b.disabled=false;S.p=S.max=iFim;save();tela(1)}
+ try{while(indo)await new Promise(z=>setTimeout(z,200));clearTimeout(fila);S.ts=Date.now();S.env=true;CT=(await manda(true)).contrato||CT;b.disabled=false;S.p=S.max=iFim;save();tela(1)}
  catch(e){S.env=false;b.disabled=false;b.textContent='Enviar meus dados';$('tela').insertAdjacentHTML('beforeend',`<p class="msg" id="erro" role="alert">${e.st===422?'Ainda falta responder alguma pergunta. Confira os itens acima.':'Não consegui enviar agora. Suas respostas estão guardadas. Tente de novo em alguns segundos.'}</p>`);$('erro').scrollIntoView({block:'center'})}}
 let DM={k:'',l:null,st:'',msg:''};const domK=()=>[S.empresa,S.resp,S.gen].join('|');
 async function carregaDom(){const k=domK();DM={k,l:null,st:'indo',msg:''};
@@ -290,7 +303,7 @@ $('volta').onclick=()=>passo(-1);
 $('vai').onclick=()=>{document.querySelectorAll('[data-n]').forEach(i=>{const v=i.value.trim();if(v&&!S[i.dataset.n].includes(v))S[i.dataset.n]=[...S[i.dataset.n],v]});
  if(S.p===iRev){const k=T.findIndex(t=>t.pt<4&&(falta(t).length||hruim(t).length));if(k<0){return envia()}S.p=k;}
  const hr=hruim(T[S.p]),x=[...falta(T[S.p]),...hr];if(!x.length)return passo(1);
- tela();x.forEach(k=>{const c=document.querySelector(`[data-c="${k}"]`);if(c){c.classList.add('e');c.insertAdjacentHTML('beforeend',`<p class="msg">${hr.includes(k)?'Tem que ser depois da hora que abre':k==='onde'?'Marque pelo menos uma':['areas','serv'].includes(k)?'Marque ou escreva pelo menos um':c.tagName==='FIELDSET'?'Escolha uma opção':'Preencha este campo'}</p>`)}});
+ tela();x.forEach(k=>{const c=document.querySelector(`[data-c="${k}"]`);if(c){c.classList.add('e');c.insertAdjacentHTML('beforeend',`<p class="msg">${hr.includes(k)?(MSGD[k]||'Tem que ser depois da hora que abre'):k==='onde'?'Marque pelo menos uma':['areas','serv'].includes(k)?'Marque ou escreva pelo menos um':c.tagName==='FIELDSET'?'Escolha uma opção':'Preencha este campo'}</p>`)}});
  const c=document.querySelector('.e');c?.scrollIntoView({block:'center'});c?.querySelector('input')?.focus({preventScroll:true})};
 
 (async()=>{let g=null,j=null;try{g=JSON.parse(localStorage.getItem(K))}catch{}
@@ -298,8 +311,8 @@ $('vai').onclick=()=>{document.querySelectorAll('[data-n]').forEach(i=>{const v=
  for(let i=0;i<3&&!j;i++){try{const q=await fetch('/api/formulario?c='+encodeURIComponent(COD),{cache:'no-store'});if(q.status===404)return erro('Este link não vale mais. Peça um novo na nossa conversa do WhatsApp.');if(q.status===429)return erro('Muitas tentativas. Espere 15 minutos e abra o link de novo.');if(q.ok)j=await q.json()}catch{}if(!j)await new Promise(z=>setTimeout(z,1200))}
  if(!j)return erro('Não consegui abrir agora. Confira a internet e abra o link de novo.');
  // Vale o que foi mexido por último, neste aparelho ou em outro.
- const d=j.dados,m=g&&(!d||(g.ts||0)>(d.ts||0))?g:d;S={...ini(),...(m||{}),tipo:j.tipo,env:j.enviado};IM=Object.fromEntries((j.imgs||[]).map(k=>[k,Date.now()]));delete S.servArea;
+ const d=j.dados,m=g&&(!d||(g.ts||0)>(d.ts||0))?g:d;S={...ini(),...(m||{}),tipo:j.tipo,ct:!!j.ct,env:j.enviado};CT=j.contrato||null;IM=Object.fromEntries((j.imgs||[]).map(k=>[k,Date.now()]));delete S.servArea;
  for(const k of['areas','serv','dest','home','pags'])if(!Array.isArray(S[k]))S[k]=ini()[k];
- if(!(S.p>=0&&S.p<T.length)||!visto(T[S.p]))S.p=0;if(S.p===iFim&&!j.enviado)S.p=iRev;if(S.p>=iRev&&!j.enviado){const k=T.findIndex(t=>t.pt<4&&falta(t).length);if(k>=0)S.p=k}
+ if(!(S.p>=0&&S.p<T.length)||!visto(T[S.p]))S.p=Math.max(0,T.findIndex(visto));if(S.p===iFim&&!j.enviado)S.p=iRev;if(S.p>=iRev&&!j.enviado){const k=T.findIndex(t=>t.pt<4&&falta(t).length);if(k>=0)S.p=k}
  $('carrega').remove();$('cli').hidden=false;tela();if(m===g&&g)sobe()})();
 }</script></body></html>

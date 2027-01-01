@@ -7,6 +7,8 @@ import { regra, firmeza, valida, executar, completa, AJUDA } from '../lib/robo.j
 import { relatorio } from '../lib/relatorio.js';
 import { linkPlano, codigoPlano, novasTarefas, montaPlano } from '../lib/plano.js';
 import { criaReuniao } from '../lib/agenda.js';
+import { ler as lerContrato, liberar, liberaSite, seMudou, lembrar, valeContrato, podePublicar } from '../lib/contratos.js';
+import { formDe } from '../lib/formulario.js';
 import { entender } from '../lib/frase-venda.js';
 import { codigoDoProjeto, linkDe, tipoDe, lerForm, pegarAvisos, avisosFeitos, avisar } from '../lib/formulario.js';
 import { lerMeta, planoDo, fraseMeta, paraRelatorio } from '../lib/metas.js';
@@ -37,6 +39,7 @@ export default async function handler(req, res) {
     c = await banco();
     // Recados para o grupo (formulario que chegou): o robo busca e confirma quando mandou.
     if (q.avisos) {
+      if (await c.set(PREFIXO + 'contrato:lembra', '1', { NX: true, EX: 1800 })) try { const t0 = await c.get(K.proj); if (t0) await lembrar(c, abre(t0), agora); } catch (e) { console.error('lembrar', e.message); }
       if (Array.isArray(q.avisosFeitos) && q.avisosFeitos.length) await avisosFeitos(c, q.avisosFeitos.slice(0, 50).map(String));
       return res.status(200).json({ ok: true, avisos: await pegarAvisos(c, String(q.avisos).slice(0, 40)) });
     }
@@ -65,6 +68,27 @@ export default async function handler(req, res) {
     const id = String(q.id || '').slice(0, 120), alt = String(q.alt || '').slice(0, 120), texto = String(q.texto || '').trim().slice(0, 1500);
     if (!id || !texto) return res.status(400).json({ error: 'faltou a mensagem' });
     const ja = estado.feitos[id] || (alt && estado.feitos[alt]);
+    // Contrato: "ok contrato Silva" libera o link ao cliente; "liberar site do Silva" deixa publicar sem assinatura.
+    if (!ja && !Array.isArray(q.acoes)) {
+      const b0 = texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.!?,]+$/g, '').replace(/\s+/g, ' ').trim();
+      const mc = b0.match(/^(?:ok|pode liberar|libera|liberar|aprovado|aprovo|pode mandar)(?: o)? contrato (?:d[oae] |para (?:o |a )?)?(.+)$/), ms = !mc && b0.match(/^(?:pode )?(?:liberar|libera|publicar|publica) (?:o )?site (?:d[oae] )?(.+?) sem (?:o )?contrato$/);
+      if (mc || ms) {
+        const t0 = await c.get(K.proj), db0 = t0 ? abre(t0) : vazio(), alvo = (mc || ms)[1].trim(), nm = p => String(p.client || p.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const ls = (db0.projects || []).filter(p => p.status !== 'complete' && valeContrato(p) && (nm(p) === alvo || nm(p).split(' ').includes(alvo) || nm(p).includes(alvo)));
+        let r = '';
+        if (!ls.length) r = `Não achei projeto aberto com contrato para "${alvo}".`;
+        else if (ls.length > 1) r = `Achei mais de um: ${ls.map(p => p.client || p.name).join(', ')}. Repita com o nome completo.`;
+        else if (q.simular) r = mc ? `(libera o contrato de ${ls[0].client || ls[0].name})` : `(libera o site de ${ls[0].client || ls[0].name} sem contrato)`;
+        else if (ms) { await liberaSite(c, ls[0].id); r = `*Site de ${ls[0].client || ls[0].name} liberado para publicar sem o contrato assinado.*`; }
+        else {
+          const p = ls[0], cod = await c.hGet(PREFIXO + 'form_idx', p.id); let S = null; try { S = cod ? JSON.parse(await c.get(PREFIXO + 'form:' + cod))?.dados : null; } catch (e) {}
+          const x = await liberar(c, p, S, agora), n = p.client || p.name;
+          r = x.ok ? `*Contrato de ${n} liberado*\nO cliente já vê o botão na última tela do formulário. Link para assinar:\n${x.link}` : x.ja ? `O contrato de ${n} já estava liberado:\n${x.link}` : x.nao === 'assinado' ? `O contrato de ${n} já foi assinado.` : x.nao === 'falta' ? `O contrato de ${n} ainda não saiu: faltam dados (${(x.falta || []).join(', ')}).` : x.nao === 'sem' ? `${n} ainda não tem contrato montado. Ele sai quando o cliente envia o formulário.` : `Não consegui mandar o contrato de ${n} para assinatura: ${x.erro}`;
+        }
+        if (!q.simular) { estado.feitos[id] = { t: agora, r }; await c.set(K.est, JSON.stringify(estado)); }
+        return res.status(200).json({ ok: true, resposta: r, lancou: !q.simular && !!ls.length && ls.length === 1, simulado: !!q.simular });
+      }
+    }
     // Pedido de PDF: cada WhatsApp aberto com o robo recebe o seu. Assim um robo antigo, que le primeiro e nao consegue anexar, nao segura o que consegue.
     if (ja && ja.pdf && !q.simular && Date.now() - ja.t < 3600e3) return res.status(200).json({ ok: true, resposta: '', pdf: ja.pdf });
     if (ja && !q.simular) return res.status(200).json({ ok: true, repetida: true, resposta: ja.r, pagar: ja.pagar || [], desfazerPag: ja.des || [] });
@@ -135,11 +159,11 @@ export default async function handler(req, res) {
       const novas = o.undo.proj.filter(x => !x[1]).map(x => x[0]);
       for (const pid of [...new Set([...novas, ...(o.form || [])])]) {
         const p = db.projects.find(x => x.id === pid), pediu = (o.form || []).includes(pid); let t = '';
-        if (!p || !tipoDe(p)) t = 'Só tem formulário quando o cliente fecha site.';
+        if (!p || !formDe(p)) t = 'Este projeto não tem formulário.';
         else if (q.simular) t = '(link do formulário)';
         else { const cod = await codigoDoProjeto(c, p, agora), f = (await lerForm(c, cod))?.f || {}; t = linkDe(cod) + (pediu ? f.enviado ? '\nJá foi preenchido. As respostas estão em Projetos.' : f.salvo ? '\nEle já começou a preencher e ainda não enviou.' : '' : ''); }
         if (pediu) resposta = resposta.replace(`{{form:${pid}}}`, t);
-        else if (p && tipoDe(p) && p.ramo !== 'contabilidade') resposta += '\nFormulário para mandar ao cliente: ' + t;
+        else if (p && (tipoDe(p) ? p.ramo !== 'contabilidade' : valeContrato(p))) resposta += '\nFormulário para mandar ao cliente: ' + t;
       }
       if (o.tarefas && !q.simular) for (const t of o.tarefas) await novasTarefas(c, [t.texto], t.dia, '', agora, t.nivel || 2, t.reuniao ? t : null);
       // Reuniao: se o Google Agenda esta ligado, o evento ja e criado la e o botao de salvar some da resposta.
@@ -175,6 +199,9 @@ export default async function handler(req, res) {
         if (!s?.corpo?.ok) avisos = '\nO painel dos vendedores não respondeu agora; ele atualiza sozinho quando você abrir Projetos.';
         else for (const [pid] of o.undo.proj) { const e = s.corpo.estado?.[pid]; if (e && (e.erro || e.aviso)) avisos += '\n' + (e.erro || e.aviso); }
       }
+      // Venda corrigida antes da assinatura: cancela o contrato antigo e gera outro. Depois de assinado, nada muda sozinho.
+      if (o.mudouDb) try { const tN = await c.get(K.proj), dbN = tN ? abre(tN) : null; for (const [pid] of o.undo.proj) { const pN = dbN?.projects?.find(x => x.id === pid); if (!pN) continue; const ctA = await lerContrato(c, pid), r2 = await seMudou(c, pN, agora); if (r2 && ctA && r2.v !== ctA.v) avisos += `\nO contrato de ${pN.client || pN.name} foi refeito com os dados novos. O anterior foi cancelado.`; else if (ctA?.estado === 'assinado') avisos += `\nAtenção: o contrato de ${pN.client || pN.name} já foi assinado e não foi alterado.`;
+        if (valeContrato(pN) && pN.steps?.noar?.done && !podePublicar(ctA) && /Site no ar/i.test((o.linhas || []).join(' '))) avisos += `\nAtenção: o contrato de ${pN.client || pN.name} ainda não está assinado.`; } } catch (e) { console.error('contrato mudou', e.message); }
       return res.status(200).json({ ok: true, resposta: resposta + avisos, pdf: o.pdf, pagar: o.pagar, desfazerPag: o.desfazerPag, lancou: !!(temUndo || o.mudouTx || o.mudouDb || (o.tarefas || []).length) });
     }
     return res.status(503).json({ error: 'ocupado' });

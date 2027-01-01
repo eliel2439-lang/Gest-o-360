@@ -2,5 +2,8 @@
   "name": "gestao-360",
   "private": true,
   "type": "module",
-  "dependencies": { "redis": "^4.7.0" }
+  "dependencies": {
+    "pdfkit": "^0.15.0",
+    "redis": "^4.7.0"
+  }
 }

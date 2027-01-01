@@ -38,6 +38,8 @@ export default async function handler(req, res) {
         }
       }
       await c.set(PREFIXO + key, texto);
+      // Projeto corrigido na tela (valor, servico, pagamento) antes da assinatura: o contrato e refeito.
+      if (key === 'g360_projetos_v3') try { const { seMudou, ler } = await import('../lib/contratos.js'); let db = JSON.parse(texto); if (typeof db === 'string') db = JSON.parse(db); for (const p of db?.projects || []) if (await ler(c, p.id)) await seMudou(c, p, Date.now()); } catch (e) { console.error('contrato tela', e.message); }
       return res.status(200).json({ ok: true });
     }
     res.setHeader('Allow', ['GET', 'POST']);
