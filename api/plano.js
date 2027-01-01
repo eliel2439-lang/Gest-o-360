@@ -1,5 +1,6 @@
 // Plano do dia no celular. Com o codigo do link: ve o plano de hoje e marca o que fez. Com a senha do Gestao: pega ou troca o link.
 import { banco, PREFIXO, temAcesso } from './_banco.js';
+import { ligada, eventos } from '../lib/agenda.js';
 import { KP, CODP, linkPlano, codigoPlano, montaPlano, marcaPlano, mexeDados } from '../lib/plano.js';
 import { sincronizar } from './comissao.js';
 import crypto from 'node:crypto';
@@ -35,7 +36,7 @@ async function prospDe(c, agora, buscar) {
   for (const [k, v] of Object.entries(ok)) if (agora - Number(v) > 20 * 86400e3) await c.hDel(KPO, k);
   return { ...g.d, em: g.em, imp: g.d.imp.map(i => ({ ...i, k: `${String(i.n).replace(/\D/g, '')}.${i.t}` })).filter(i => !ok[i.k]) };
 }
-const planoCom = async (c, agora, buscar) => { const p = await montaPlano(c, agora); p.prosp = await prospDe(c, agora, buscar); return p; };
+const planoCom = async (c, agora, buscar) => { const p = await montaPlano(c, agora); p.prosp = await prospDe(c, agora, buscar); p.gLigada = await ligada(c); p.agenda = p.gLigada ? (await eventos(c, p.hoje, agora, buscar)) || [] : []; return p; };
 
 const ipDe = req => String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '?').split(',')[0].trim();
 async function conta(c, k, seg) { const n = await c.incr(k); if (n === 1) await c.expire(k, seg); return n; }

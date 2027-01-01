@@ -6,6 +6,7 @@ import { sincronizar } from './comissao.js';
 import { regra, firmeza, valida, executar, completa, AJUDA } from '../lib/robo.js';
 import { relatorio } from '../lib/relatorio.js';
 import { linkPlano, codigoPlano, novasTarefas, montaPlano } from '../lib/plano.js';
+import { criaReuniao } from '../lib/agenda.js';
 import { entender } from '../lib/frase-venda.js';
 import { codigoDoProjeto, linkDe, tipoDe, lerForm, pegarAvisos, avisosFeitos, avisar } from '../lib/formulario.js';
 import { lerMeta, planoDo, fraseMeta, paraRelatorio } from '../lib/metas.js';
@@ -141,6 +142,8 @@ export default async function handler(req, res) {
         else if (p && tipoDe(p) && p.ramo !== 'contabilidade') resposta += '\nFormulário para mandar ao cliente: ' + t;
       }
       if (o.tarefas && !q.simular) for (const t of o.tarefas) await novasTarefas(c, [t.texto], t.dia, '', agora, t.nivel || 2, t.reuniao ? t : null);
+      // Reuniao: se o Google Agenda esta ligado, o evento ja e criado la e o botao de salvar some da resposta.
+      if (o.tarefas && !q.simular) for (const t of o.tarefas) if (t.reuniao && await criaReuniao(c, t)) resposta = resposta.replace(/https:\/\/calendar\.google\.com\/calendar\/render\?\S+/, 'Já está no seu Google Agenda, com lembrete 30 e 10 minutos antes.');
       if (o.plano) resposta = resposta.split('{{plano}}').join(q.simular ? '(link do plano)' : linkPlano(await codigoPlano(c)));
       if (q.simular) return res.status(200).json({ ok: true, simulado: true, acoes, pdf: o.pdf, resposta });
       const temUndo = o.undo.tx.length || o.undo.proj.length || o.undo.logs.length || o.undo.pag.length;
