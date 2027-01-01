@@ -2,7 +2,8 @@
 import { banco, PREFIXO, temAcesso } from './_banco.js';
 import { ligada, eventos } from '../lib/agenda.js';
 import { ler as lerContrato, situacao, podePublicar, KC } from '../lib/contratos.js';
-import { situacaoPub } from '../lib/publica.js';
+import { situacaoPub, comeca as comecaPub } from '../lib/publica.js';
+import { quadro as quadroGoo, botao as botaoGoo } from '../lib/google.js';
 import { KP, CODP, linkPlano, codigoPlano, montaPlano, marcaPlano, mexeDados } from '../lib/plano.js';
 import { sincronizar } from './comissao.js';
 import crypto from 'node:crypto';
@@ -40,7 +41,7 @@ async function prospDe(c, agora, buscar) {
 }
 const planoCom = async (c, agora, buscar) => { const p = await montaPlano(c, agora); p.prosp = await prospDe(c, agora, buscar); p.gLigada = await ligada(c); p.agenda = p.gLigada ? (await eventos(c, p.hoje, agora, buscar)) || [] : [];
   // Situacao do contrato em cada projeto (so a situacao e se ha PDF; nenhum dado do cliente).
-  try { const db = JSON.parse(await c.get(PREFIXO + 'g360_projetos_v3')), pj = typeof db === 'string' ? JSON.parse(db) : db; for (const x of p.projetos || []) { const pr = pj?.projects?.find(y => y.id === x.id); if (!pr) continue; const o = await lerContrato(c, pr.id), s = situacao(pr, o, !!pr.steps?.formulario?.done); try { const sp = await situacaoPub(c, pr); if (sp) x.pb = sp; } catch (e) { console.error('plano pub', e.message); } if (s) x.ct = { ...s, pdf: !!o && o.estado !== 'falta' && !!(await c.exists(KC.pdf + pr.id)), ass: !!o?.guardou, link: o?.liberado && o?.estado === 'aguardando' ? o.link || '' : '' };
+  try { const db = JSON.parse(await c.get(PREFIXO + 'g360_projetos_v3')), pj = typeof db === 'string' ? JSON.parse(db) : db; for (const x of p.projetos || []) { const pr = pj?.projects?.find(y => y.id === x.id); if (!pr) continue; const o = await lerContrato(c, pr.id), s = situacao(pr, o, !!pr.steps?.formulario?.done); try { const sp = await situacaoPub(c, pr); if (sp) x.pb = sp; x.pbPode = ['site', 'both', 'site_ig', 'todos'].includes(pr.service) && !!pr.steps?.aprovacao?.done && (!sp?.pub || ['falta', 'parou'].includes(sp.pub.k)); const gq = await quadroGoo(c, pr); if (gq) x.gg = gq; } catch (e) { console.error('plano pub', e.message); } if (s) x.ct = { ...s, pdf: !!o && o.estado !== 'falta' && !!(await c.exists(KC.pdf + pr.id)), ass: !!o?.guardou, link: o?.liberado && o?.estado === 'aguardando' ? o.link || '' : '' };
       // Site so vai ao ar com contrato assinado, salvo se o dono liberar: a tarefa de publicar mostra o que falta.
       if (s && !podePublicar(o)) for (const t of p.tarefas || []) if (t.id === pr.id && t.k === 'noar' && Array.isArray(t.falta) && !t.falta.includes('contrato assinado')) t.falta.push('contrato assinado'); } } catch (e) { console.error('plano contrato', e.message); }
   return p; };
@@ -71,6 +72,9 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, fala: { resposta: String(d.resposta || ''), lancou: d.lancou === true, acoes: (d.acoes || []).map(a => ({ tipo: a.tipo })), simulado: b.simular === true, pdf: !!d.pdf }, plano: await planoCom(c, Date.now(), false) });
       }
       if (b.acao === 'pok' || b.acao === 'pvolta') { const pk = String(b.id || '').replace(/[^\d.]/g, '').slice(0, 40); if (!pk) return res.status(400).json({ error: 'Item inválido.' }); if (b.acao === 'pok') await c.hSet(KPO, pk, String(agora)); else await c.hDel(KPO, pk); return res.status(200).json({ ok: true, plano: await planoCom(c, agora, false) }); }
+      // Google do cliente e publicacao do site: botoes do projeto (a confirmacao e feita na tela).
+      if (['gprepara', 'gnome', 'gliberou', 'gentregue'].includes(b.acao)) { const e = await botaoGoo(c, { id: String(b.id || '').slice(0, 120), acao: b.acao, nome: b.nome }, agora); if (e) return res.status(400).json({ error: e }); return res.status(200).json({ ok: true, plano: await planoCom(c, Date.now(), false) }); }
+      if (b.acao === 'pubcomeca') { const [e, fr] = await comecaPub(c, String(b.id || '').slice(0, 120), agora); if (e) return res.status(400).json({ error: e }); return res.status(200).json({ ok: true, aviso: fr.replace(/\*/g, ''), plano: await planoCom(c, Date.now(), false) }); }
       let erro = await mexeDados(c, b, agora);
       if (erro === null) { erro = await marcaPlano(c, { id: String(b.id || '').slice(0, 120), k: String(b.etapa || ''), acao: ['pediu', 'desfaz', 'espera', 'voltou'].includes(b.acao) ? b.acao : 'feito', ate: String(b.ate || ''), motivo: b.motivo }, agora); if (!erro) try { await sincronizar(); } catch (e) {} }
       if (erro) return res.status(400).json({ error: erro });
