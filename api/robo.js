@@ -143,6 +143,8 @@ export default async function handler(req, res) {
         const nomes = db.projects.filter(p => p.status !== 'complete').slice(-60).map(p => p.client || p.name), dev = [...new Set(tx.filter(t => t.tipo === 'Entrada' && !t.pago).map(t => t.clienteFornecedor))].slice(0, 60);
         return res.status(200).json({ ok: true, ia: { hoje, clientes: nomes, devendo: dev, categorias: [...new Set(tx.filter(t => t.tipo === 'Saída').map(t => t.categoriaFinanceira).filter(Boolean))].slice(0, 30), pergunta: est.pend ? est.pend.acao : null } });
       }
+      // Venda no cartao: guarda em quantas vezes foi dito ("cartao em 3x", "3 vezes no cartao"), para o contrato.
+      { const vs = (acoes || []).filter(a => a?.tipo === 'venda' && a.pagamento === 'cartao'), mx = String(texto || '').match(/\b(\d{1,2})\s*(?:x\b|vezes\b|parcelas?\b)/i), nx = mx ? Number(mx[1]) : 0; if (vs.length === 1 && nx >= 1 && nx <= 12) vs[0].cartaoX = nx; }
       if (!acoes || !acoes.length) {
         const resp = 'Não entendi, então não lancei nada.\n' + AJUDA;
         if (!q.simular) { est.feitos[id] = { t: agora, r: resp }; await c.set(K.est, JSON.stringify(est)); }

@@ -24,7 +24,7 @@ export default async function handler(req, res) {
     if (Number(await c.get(kt)) >= 20) return res.status(429).json({ error: 'Muitas tentativas.' });
     const k = String(q.k || ''), certo = await c.get(KP), dono = temAcesso(req) || (k && certo && k === certo);
     if (!dono) { const n = await c.incr(kt); if (n === 1) await c.expire(kt, 900); return res.status(404).json({ error: 'nao encontrado' }); }
-    if (q.hook === '1') return res.status(200).json({ ok: true, url: `https://${req.headers.host}/api/contrato?w=${await segredoHook(c)}`, chave: !!process.env.AUTENTIQUE_TOKEN, cpf: !!process.env.CONTRATADO_CPF });
+    if (q.hook === '1') return res.status(200).json({ ok: true, url: `https://${req.headers.host}/api/contrato?w=${await segredoHook(c)}`, chave: !!process.env.AUTENTIQUE_TOKEN, cpf: !!process.env.CONTRATADO_CPF, fila: (await c.lRange(PREFIXO + 'robo:avisos', 0, -1)).map(t => { try { const x = JSON.parse(t); return [x.id, Math.round((agora - x.t) / 60000)]; } catch (e) { return null; } }).filter(Boolean) });   // fila: so o codigo do aviso e ha quantos minutos espera (sem texto)
     const pid = String(q.projeto || '').slice(0, 120), o = pid ? await ler(c, pid) : null;
     if (!o) return res.status(404).json({ error: 'Este projeto ainda não tem contrato.' });
     const b64 = await c.get((q.assinado === '1' ? KC.ass : KC.pdf) + pid);
