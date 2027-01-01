@@ -140,7 +140,7 @@ export default async function handler(req, res) {
         if (pediu) resposta = resposta.replace(`{{form:${pid}}}`, t);
         else if (p && tipoDe(p) && p.ramo !== 'contabilidade') resposta += '\nFormulário para mandar ao cliente: ' + t;
       }
-      if (o.tarefas && !q.simular) for (const t of o.tarefas) await novasTarefas(c, [t.texto], t.dia, '', agora, t.nivel || 2);
+      if (o.tarefas && !q.simular) for (const t of o.tarefas) await novasTarefas(c, [t.texto], t.dia, '', agora, t.nivel || 2, t.reuniao ? t : null);
       if (o.plano) resposta = resposta.split('{{plano}}').join(q.simular ? '(link do plano)' : linkPlano(await codigoPlano(c)));
       if (q.simular) return res.status(200).json({ ok: true, simulado: true, acoes, pdf: o.pdf, resposta });
       const temUndo = o.undo.tx.length || o.undo.proj.length || o.undo.logs.length || o.undo.pag.length;
