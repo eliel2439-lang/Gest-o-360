@@ -238,7 +238,7 @@ const fuN=v=>Number(v||0).toLocaleString('pt-BR'),fuPc=(a,b)=>!b||a>b?'–':(a*1
 const fuBar=(n,t,a,base,cor)=>`<div class="fst"><div class="l"><b>${fuN(a)}</b><span>${t}</span><i>${base&&n?fuPc(a,base):''}</i></div><div class="rbar"><i style="width:${base?Math.max(a?3:0,Math.round(Math.sqrt(a/base)*100)):0}%;background:var(--${cor||'gold'})"></i></div></div>`;
 const fuEu=n=>/^eliel\b/i.test(n||''),fuMargem=l=>l.valor-l.comissao,fuSemCom=l=>!l.tot&&!fuEu(l.n)&&l.vendas>0&&!l.comissao;
 // Uma tabela (computador) e um cartao por vendedor (celular): volume, retorno, conversao, vendido, comissao e margem.
-function ruFunil(F,titulo,A){if(!F)return '';const L=[...F.linhas,...(F.linhas.length>1?[{...F.tot,tot:1}]:[])],ant=n=>A&&(n==='Total'?A.tot:A.linhas.find(x=>x.n===n)),sobe=(a,b)=>b==null||a===b?'':a>b?' <em class="up">▲</em>':' <em class="dn">▼</em>';
+function ruFunil(F,titulo,A){if(!F)return '';const L=[...F.linhas,...(F.linhas.length>1?[{...F.tot,tot:1,resp:F.linhas.some(l=>l.env&&l.resp==null)?null:F.tot.resp}]:[])],ant=n=>A&&(n==='Total'?A.tot:A.linhas.find(x=>x.n===n)),sobe=(a,b)=>b==null||a===b?'':a>b?' <em class="up">▲</em>':' <em class="dn">▼</em>';
  const aviso=(F.temProsp?'':'O Painel de Prospecção não respondeu agora: mensagens e pedidos de site ficam em branco. ')+(F.semDono?pl(F.semDono,'reunião sem "quem trouxe" ficou','reuniões sem "quem trouxe" ficaram')+' fora da conta. ':'');
  let h=`<h2 style="margin-top:16px">${esc(titulo)}${F.ate?` <small style="text-transform:none;letter-spacing:0;font-weight:500">mensagens até ${ddmm(F.ate)}</small>`:''}</h2>`;
  if(!L.length)return h+`<div class="cx"><div class="vz">${esc(aviso)||'Ainda não há mensagens, pedidos de site, reuniões nem vendas neste mês.'}</div></div>`;
