@@ -11,6 +11,7 @@ import { ler as lerContrato, liberar, liberaSite, seMudou, lembrar, valeContrato
 import { formDe } from '../lib/formulario.js';
 import { entender } from '../lib/frase-venda.js';
 import { codigoDoProjeto, linkDe, tipoDe, lerForm, pegarAvisos, avisosFeitos, avisar } from '../lib/formulario.js';
+import { comando as comandoPub, tenta as tentaPub, tick as tickPub, entregas, entregaFeita } from '../lib/publica.js';
 import { lerMeta, planoDo, fraseMeta, paraRelatorio } from '../lib/metas.js';
 
 const K = { proj: PREFIXO + 'g360_projetos_v3', tx: PREFIXO + 'transacoes', metas: PREFIXO + 'metas', plano: PREFIXO + 'metas_plano', vend: PREFIXO + 'vendedores', est: PREFIXO + 'robo:estado', trava: PREFIXO + 'robo:trava' };
@@ -40,8 +41,11 @@ export default async function handler(req, res) {
     // Recados para o grupo (formulario que chegou): o robo busca e confirma quando mandou.
     if (q.avisos) {
       if (await c.set(PREFIXO + 'contrato:lembra', '1', { NX: true, EX: 1800 })) try { const t0 = await c.get(K.proj); if (t0) await lembrar(c, abre(t0), agora); } catch (e) { console.error('lembrar', e.message); }
+      if (await c.set(PREFIXO + 'pub:tick', '1', { NX: true, EX: 600 })) try { await tickPub(c, agora); } catch (e) { console.error('pub tick', e.message); }
       if (Array.isArray(q.avisosFeitos) && q.avisosFeitos.length) await avisosFeitos(c, q.avisosFeitos.slice(0, 50).map(String));
-      return res.status(200).json({ ok: true, avisos: await pegarAvisos(c, String(q.avisos).slice(0, 40)) });
+      // Entrega no grupo do cliente: so a extensao nova pede (entregas=1) e confirma (entregaFeita).
+      if (q.entregaFeita && q.entregaFeita.id) try { await entregaFeita(c, String(q.entregaFeita.id).slice(0, 60), { ok: q.entregaFeita.ok === true, motivo: String(q.entregaFeita.motivo || '').slice(0, 300), obs: String(q.entregaFeita.obs || '').slice(0, 300) }, agora); } catch (e) { console.error('entrega feita', e.message); }
+      return res.status(200).json({ ok: true, avisos: await pegarAvisos(c, String(q.avisos).slice(0, 40)), ...(q.entregas ? { entregas: await entregas(c, agora) } : {}) });
     }
     // Recado que a conversa com o Claude manda postar no grupo Financeiro.
     if (q.avisar) { const tx = String(q.avisar.texto || '').slice(0, 3500), ia = String(q.avisar.id || '').replace(/[^\w.|:-]/g, '').slice(0, 100); if (!tx || !ia) return res.status(400).json({ error: 'faltou o recado' }); await avisar(c, 'conv-' + ia, tx); return res.status(200).json({ ok: true }); }
@@ -79,7 +83,7 @@ export default async function handler(req, res) {
         if (!ls.length) r = `Não achei projeto aberto com contrato para "${alvo}".`;
         else if (ls.length > 1) r = `Achei mais de um: ${ls.map(p => p.client || p.name).join(', ')}. Repita com o nome completo.`;
         else if (q.simular) r = mc ? `(libera o contrato de ${ls[0].client || ls[0].name})` : `(libera o site de ${ls[0].client || ls[0].name} sem contrato)`;
-        else if (ms) { await liberaSite(c, ls[0].id); r = `*Site de ${ls[0].client || ls[0].name} liberado para publicar sem o contrato assinado.*`; }
+        else if (ms) { await liberaSite(c, ls[0].id); r = `*Site de ${ls[0].client || ls[0].name} liberado para publicar sem o contrato assinado.*`; try { const r3 = await tentaPub(c, ls[0], agora, 'contrato'); if (r3) r += '\n' + r3; } catch (e) { console.error('pub', e.message); } }
         else {
           const p = ls[0], cod = await c.hGet(PREFIXO + 'form_idx', p.id); let S = null; try { S = cod ? JSON.parse(await c.get(PREFIXO + 'form:' + cod))?.dados : null; } catch (e) {}
           const x = await liberar(c, p, S, agora), n = p.client || p.name;
@@ -88,6 +92,11 @@ export default async function handler(req, res) {
         if (!q.simular) { estado.feitos[id] = { t: agora, r }; await c.set(K.est, JSON.stringify(estado)); }
         return res.status(200).json({ ok: true, resposta: r, lancou: !q.simular && !!ls.length && ls.length === 1, simulado: !!q.simular });
       }
+    }
+    // Dominio, publicacao e entrega: "comprei o dominio do Silva: x.com.br", "grupo do Silva: ...", "publicar o site do Silva", "ok" na entrega.
+    if (!ja && !Array.isArray(q.acoes)) {
+      let rp = null; try { rp = await comandoPub(c, texto, { agora, simular: !!q.simular, cit: String(q.cit || '').slice(0, 240) }); } catch (e) { console.error('pub comando', e.message); }
+      if (rp) { if (!q.simular) { estado.feitos[id] = { t: agora, r: rp }; await c.set(K.est, JSON.stringify(estado)); } return res.status(200).json({ ok: true, resposta: rp, lancou: !q.simular, simulado: !!q.simular }); }
     }
     // Pedido de PDF: cada WhatsApp aberto com o robo recebe o seu. Assim um robo antigo, que le primeiro e nao consegue anexar, nao segura o que consegue.
     if (ja && ja.pdf && !q.simular && Date.now() - ja.t < 3600e3) return res.status(200).json({ ok: true, resposta: '', pdf: ja.pdf });
@@ -201,6 +210,8 @@ export default async function handler(req, res) {
         if (!s?.corpo?.ok) avisos = '\nO painel dos vendedores não respondeu agora; ele atualiza sozinho quando você abrir Projetos.';
         else for (const [pid] of o.undo.proj) { const e = s.corpo.estado?.[pid]; if (e && (e.erro || e.aviso)) avisos += '\n' + (e.erro || e.aviso); }
       }
+      // Cliente aprovou o site: confere contrato, dominio e arquivo final e comeca a publicacao (uma vez so).
+      if (o.mudouDb) try { const tN = await c.get(K.proj), dbN = tN ? abre(tN) : null; for (const [pid, antes] of o.undo.proj) { const pN = dbN?.projects?.find(x => x.id === pid); if (pN?.steps?.aprovacao?.done && !antes?.steps?.aprovacao?.done && ['site', 'both', 'site_ig', 'todos'].includes(pN.service)) { const r3 = await tentaPub(c, pN, agora, 'aprovou'); if (r3) avisos += '\n' + r3; } } } catch (e) { console.error('pub aprovou', e.message); }
       // Venda corrigida antes da assinatura: cancela o contrato antigo e gera outro. Depois de assinado, nada muda sozinho.
       if (o.mudouDb) try { const tN = await c.get(K.proj), dbN = tN ? abre(tN) : null; for (const [pid] of o.undo.proj) { const pN = dbN?.projects?.find(x => x.id === pid); if (!pN) continue; const ctA = await lerContrato(c, pid), r2 = await seMudou(c, pN, agora); if (r2 && ctA && r2.v !== ctA.v) avisos += `\nO contrato de ${pN.client || pN.name} foi refeito com os dados novos. O anterior foi cancelado.`; else if (ctA?.estado === 'assinado') avisos += `\nAtenção: o contrato de ${pN.client || pN.name} já foi assinado e não foi alterado.`;
         if (valeContrato(pN) && pN.steps?.noar?.done && !podePublicar(ctA) && /Site no ar/i.test((o.linhas || []).join(' '))) avisos += `\nAtenção: o contrato de ${pN.client || pN.name} ainda não está assinado.`; } } catch (e) { console.error('contrato mudou', e.message); }

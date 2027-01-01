@@ -2,6 +2,7 @@
 import { banco, PREFIXO, temAcesso } from './_banco.js';
 import { ligada, eventos } from '../lib/agenda.js';
 import { ler as lerContrato, situacao, podePublicar, KC } from '../lib/contratos.js';
+import { situacaoPub } from '../lib/publica.js';
 import { KP, CODP, linkPlano, codigoPlano, montaPlano, marcaPlano, mexeDados } from '../lib/plano.js';
 import { sincronizar } from './comissao.js';
 import crypto from 'node:crypto';
@@ -39,7 +40,7 @@ async function prospDe(c, agora, buscar) {
 }
 const planoCom = async (c, agora, buscar) => { const p = await montaPlano(c, agora); p.prosp = await prospDe(c, agora, buscar); p.gLigada = await ligada(c); p.agenda = p.gLigada ? (await eventos(c, p.hoje, agora, buscar)) || [] : [];
   // Situacao do contrato em cada projeto (so a situacao e se ha PDF; nenhum dado do cliente).
-  try { const db = JSON.parse(await c.get(PREFIXO + 'g360_projetos_v3')), pj = typeof db === 'string' ? JSON.parse(db) : db; for (const x of p.projetos || []) { const pr = pj?.projects?.find(y => y.id === x.id); if (!pr) continue; const o = await lerContrato(c, pr.id), s = situacao(pr, o, !!pr.steps?.formulario?.done); if (s) x.ct = { ...s, pdf: !!o && o.estado !== 'falta' && !!(await c.exists(KC.pdf + pr.id)), ass: !!o?.guardou, link: o?.liberado && o?.estado === 'aguardando' ? o.link || '' : '' };
+  try { const db = JSON.parse(await c.get(PREFIXO + 'g360_projetos_v3')), pj = typeof db === 'string' ? JSON.parse(db) : db; for (const x of p.projetos || []) { const pr = pj?.projects?.find(y => y.id === x.id); if (!pr) continue; const o = await lerContrato(c, pr.id), s = situacao(pr, o, !!pr.steps?.formulario?.done); try { const sp = await situacaoPub(c, pr); if (sp) x.pb = sp; } catch (e) { console.error('plano pub', e.message); } if (s) x.ct = { ...s, pdf: !!o && o.estado !== 'falta' && !!(await c.exists(KC.pdf + pr.id)), ass: !!o?.guardou, link: o?.liberado && o?.estado === 'aguardando' ? o.link || '' : '' };
       // Site so vai ao ar com contrato assinado, salvo se o dono liberar: a tarefa de publicar mostra o que falta.
       if (s && !podePublicar(o)) for (const t of p.tarefas || []) if (t.id === pr.id && t.k === 'noar' && Array.isArray(t.falta) && !t.falta.includes('contrato assinado')) t.falta.push('contrato assinado'); } } catch (e) { console.error('plano contrato', e.message); }
   return p; };
