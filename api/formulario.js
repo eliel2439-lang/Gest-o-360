@@ -74,7 +74,6 @@ export default async function handler(req, res) {
             // Com a logo ja no projeto, o Claude comeca o site agora. Falha aqui nao atrapalha o envio do cliente.
             let sit = ''; if (r) try { sit = frase(await comecar(c, r.p, { cod }, agora)); } catch (e) { console.error('comecar', e.message); }
             if (r) await avisar(c, 'f' + cod.slice(0, 10), fraseAviso(r, S, tipo, Object.keys(await matInfo(c, p.id))) + (sit ? '\n*' + sit + '*' : ''));
-            try { const { prepara, temGoogle } = await import('../lib/google.js'); if (temGoogle(p)) await prepara(c, (await projetoDe(c, p.id)).p || p, agora); } catch (e) { console.error('google prepara', e.message); }
             try { await sincronizar(); } catch (e) {}
           } else if (await conta(c, PREFIXO + 'tentativas:formaviso:' + cod, 3600) <= 3) await avisar(c, 'm' + cod.slice(0, 10) + agora, `*${p.client || p.name} mudou respostas do formulário*\nConfira em Projetos, no cliente.`);
         } catch (e) { if (primeira) { const z = await lerForm(c, cod); if (z) { delete z.f.enviado; await c.set(K.form + cod, JSON.stringify(z.f)); } } throw e; }

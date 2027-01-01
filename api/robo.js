@@ -97,7 +97,7 @@ export default async function handler(req, res) {
     // Dominio, publicacao e entrega: "comprei o dominio do Silva: x.com.br", "grupo do Silva: ...", "publicar o site do Silva", "ok" na entrega.
     if (!ja && !Array.isArray(q.acoes)) {
       // O Google do cliente e a publicacao do site comecam pelo painel do dia (botao ou fala, com confirmacao). No grupo, so aviso.
-      let rg = null; try { rg = await comandoGoo(c, texto, { agora, simular: !!q.simular, painel: q.painel === true }); } catch (e) { console.error('google comando', e.message); }
+      let rg = null;   // Google ligado ao projeto: desligado a pedido do Eliel (ele usa a skill direto na conversa)
       if (rg) { if (!q.simular) { estado.feitos[id] = { t: agora, r: rg.resposta }; await c.set(K.est, JSON.stringify(estado)); } return res.status(200).json({ ok: true, resposta: rg.resposta, acoes: rg.acoes || [], lancou: false, simulado: !!q.simular }); }
       let rp = null; try { rp = await comandoPub(c, texto, { agora, simular: !!q.simular, cit: String(q.cit || '').slice(0, 240), painel: q.painel === true }); } catch (e) { console.error('pub comando', e.message); }
       if (rp) { if (!q.simular) { estado.feitos[id] = { t: agora, r: rp }; await c.set(K.est, JSON.stringify(estado)); } return res.status(200).json({ ok: true, resposta: rp, acoes: [{ tipo: 'comando' }], lancou: !q.simular, simulado: !!q.simular }); }
